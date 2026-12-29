@@ -1,6 +1,6 @@
 # AI 工程工作流操作手册
 
-本手册覆盖 `ai-dev-kit` 从**安装初始化、日常开发到异常处理**的标准流程。使用者只需运行主线命令，无需手动管理底层配置或记忆各工程技能名称。
+本手册覆盖 `ai-dev-kit` 从**安装初始化、日常开发、按需插拔第三方技能到异常处理**的标准流程。使用者只需运行主线命令，无需手动管理底层配置或记忆各工程技能名称。
 
 ---
 
@@ -96,11 +96,60 @@
 | `code-review-and-quality` | 审查架构复杂度削减、边界条件、性能与依赖 lockfile 升级 | 阶段尾段独立评审与合入前审查 |
 | `documentation-and-adrs` | 规范记录 ADR 与浅克隆安全的 Git 文档漂移检测 | 重大架构选型、公开 API 变更与文档审计 |
 
-> **按需可选扩展（不默认安装）**：若中大型项目需要专门建立覆盖率棘轮（measure-and-hold）、性能/无障碍预算和带过期时间的例外台账（`CONSTRAINTS.md`），可在项目建基期按需单独安装 `constraint-driven-development`（`npx --yes skills add addyosmani/agent-skills -p -y -a antigravity codex -s constraint-driven-development`）。日常防降标底线已内置于 `.ai-dev-kit/hooks/runner.mjs`，无需额外安装。
+> **按需可选扩展（不默认安装）**：若中大型项目需要专门建立覆盖率棘轮（measure-and-hold）、性能/无障碍预算和带过期时间的例外台账（`CONSTRAINTS.md`），可在项目建基期按需单独安装 `constraint-driven-development`（安装方法见第 6 节）。日常防降标底线已内置于 `.ai-dev-kit/hooks/runner.mjs`，无需额外安装。
 
 ---
 
-## 6. 完整指令与技能清单实时查询入口
+## 6. 按需插拔第三方 Skill（以补充 UI 设计技能为例）
+
+本体系基于开放的 `SKILL.md` 规范。当你发现某一细分领域的产出未达预期（例如默认流程生成的页面 UI 风格、布局或交互细节不满意），可以直接向当前项目接入第三方或团队自研技能，无需改动 Open-GSD、默认 8 项技能或质量门禁。
+
+### 6.1 选型准入红线（避免引入冲突）
+在接入外部技能前，确认其满足以下三条边界：
+1. **只补细分领域能力，不装第二套流程**：适合接入 UI/设计系统、动效、特定前端/后端框架最佳实践、无障碍规范、数据库优化等执行类技能；**不要**再安装另一套需求规划、任务拆解或 Git 工作流技能，以免与 Open-GSD 职责冲突。
+2. **触发范围清晰**：优先选择 `description` 明确限定在具体场景（如 UI 设计、CSS/组件实现）的技能，避免通配“任意代码修改”导致干扰非 UI 任务。
+3. **无强制人工停等冲突**：避免引入在每次改动前都强制暂停等待审批、且无自主执行豁免条款的技能。
+
+### 6.2 安装到当前项目（项目级隔离，团队共享）
+1. **（可选）先查看目标仓库提供的技能清单**：
+   ```bash
+   npx --yes skills add <owner>/<repo> --list
+   ```
+2. **只安装所需的单个技能到当前项目**（`-p` 表示项目级本地安装，`-a` 与本项目使用的工具保持一致）：
+   ```bash
+   npx --yes skills add <owner>/<repo> -p -y -a antigravity codex -s <skill-name>
+   ```
+   - 若同时使用 Claude Code 或 Cursor，可在 `-a` 后追加 `claude-code cursor`。
+   - 若为团队自研单文件技能，直接将目录放到 `.agents/skills/<skill-name>/SKILL.md`（使用 Codex / Claude / Cursor 时同步放置或软链至对应 `.codex/skills/` 等目录）即可。
+
+### 6.3 在工作流中生效与提高触发稳定性
+- **默认自动生效（零配置）**：安装完成后，Open-GSD 与 AI 助手会自动发现新技能。后续进入 UI 相关阶段执行 `/gsd-plan-phase N`、`/gsd-execute-phase N` 或直接对话修改页面时，AI 会按技能描述自动加载。
+- **提高核心技能的触发确定性（推荐用于 UI / 视觉规范类技能）**：
+  在项目根目录 `AGENTS.md` 的 **`<!-- ai-dev-kit:end -->` 受管区块之外**（文件末尾）追加一条指向性路由：
+  ```markdown
+  ## Project-Specific Skills
+  - UI layout, visual design, styling, or component polish -> read and follow `.agents/skills/<ui-skill-name>/SKILL.md`
+  ```
+- **针对既有不满意 UI 发起返工**：
+  - **局部小修（< 2 小时、单页面或少量组件）**：无需开新阶段，直接在新对话中说明要调整的页面、视觉问题与验收标准，按常规小型任务执行即可。
+  - **整体视觉返工（多页面重构、引入设计系统或重做交互）**：不建议直接修改已验收的历史阶段，推荐用 `/gsd-phase` 单独插入一个干净的 UI 打磨阶段：
+    1. 在刚完成的阶段（如 Phase 2）之后插队：`执行 /gsd-phase --insert 2`（自动生成 `Phase 2.1`，无需重排后续编号）；若打算放到路线图最后，则执行 `/gsd-phase` 追加。（调整未执行阶段目标用 `/gsd-phase --edit <阶段号>`，取消用 `/gsd-phase --remove <阶段号>`。）
+    2. 开启新对话，按主线闭环执行 `/gsd-discuss-phase 2.1`（对齐风格、配色、排版与交互细节）→ `/gsd-plan-phase 2.1` → `/gsd-execute-phase 2.1`。原有测试与质量门禁会继续兜底，确保重做 UI 不破坏已有业务逻辑。
+
+### 6.4 卸载与回退（随时可拔）
+若试用后效果不理想，可随时从当前项目移除，不影响基座流程：
+```bash
+npx --yes skills remove <skill-name> -a '*' -y
+```
+如曾在 `AGENTS.md` 受管区块外追加过自定义路由，同步删除对应行即可。
+
+### 6.5 与质量门禁及基座升级的兼容性
+- **不干扰门禁**：安装至 `.agents/skills/`（及各工具技能目录）的第三方技能属于工具目录，不会触发 `pre-commit` 反降标误报，也不会被 `pre-push`/`ci` 误判为待测源码。
+- **升级零丢失**：后续重跑 `npx --yes github:<owner>/ai-dev-kit` 升级基座时，安装器不会删除用户自行安装的第三方技能，也不会覆盖 `AGENTS.md` 受管区块之外的自定义路由规则。
+
+---
+
+## 7. 完整指令与技能清单实时查询入口
 
 | 查询对象 | 实时查询方式 | 本地文件位置 |
 | --- | --- | --- |
@@ -110,7 +159,7 @@
 
 ---
 
-## 7. 异常与按需场景处理表
+## 8. 异常与按需场景处理表
 
 | 触发条件 | 是否需用户介入 | 标准操作 / 发送给 AI 的指令 |
 | --- | --- | --- |

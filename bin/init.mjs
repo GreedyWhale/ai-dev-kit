@@ -397,7 +397,7 @@ function detectRetiredSkills(targetDir, manifest) {
     }
     const removeList = found.map((f) => f.name).join(" ");
     console.warn("  如确认均为旧版残留，可手动执行以下清理命令（或只删除对应旧目录）：");
-    console.warn(`    npx --yes skills remove ${removeList} -y`);
+    console.warn(`    npx --yes skills remove ${removeList} -a '*' -y`);
   }
   return found;
 }
