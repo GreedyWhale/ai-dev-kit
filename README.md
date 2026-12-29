@@ -6,26 +6,29 @@
 
 ## 1. 安装与升级
 
-将本仓库推送至 GitHub 后，在目标项目根目录执行：
+在目标项目根目录直接执行（推荐归档包地址，兼容 npm 10 / 11 / 12，无需配置 GitHub SSH，且不会触发 npm 12+ 的 `EALLOWGIT` 拦截）：
 
 ```bash
-npx --yes github:<owner>/ai-dev-kit
+npx --yes https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz
 ```
+
+> 若使用 `github:` 简写且本机为 npm 12+（默认 `allow-git=none`），需附加 `--allow-git=root`（或 `--allow-git=all`）：
+> `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit`
 
 ### 常用参数
 
 ```bash
 # 默认适配 Antigravity 与 Codex；按需扩展其他运行时：
-npx --yes github:<owner>/ai-dev-kit --tools=antigravity,codex,claude,cursor
+npx --yes https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz --tools=antigravity,codex,claude,cursor
 
 # 预览执行步骤，不修改文件：
-npx --yes github:<owner>/ai-dev-kit --dry-run
+npx --yes https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz --dry-run
 
 # 跳过远程拉取，仅同步本地模板与质量门禁：
-npx --yes github:<owner>/ai-dev-kit --skip-install
+npx --yes https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz --skip-install
 
 # 跳过生成 .github/workflows/ci.yml：
-npx --yes github:<owner>/ai-dev-kit --no-ci
+npx --yes https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz --no-ci
 ```
 
 ---

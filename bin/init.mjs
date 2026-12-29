@@ -32,7 +32,9 @@ function printHelp(manifest) {
 ai-dev-kit — 跨工具 AI 研发工作流与质量门禁初始化工具（含上游漂移检测与自愈诊断）
 
 用法 (Usage):
-  npx --yes github:<你的账号>/<你的仓库名> [options]
+  npx --yes https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz [options]
+  # 若本机 npm >= 12 使用 github: 简写，需追加 --allow-git=root（或 --allow-git=all）：
+  npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit [options]
 
 选项 (Options):
   --tools=<list>     指定适配的 AI 工具，逗号分隔（默认: ${manifest.defaultTools.join(",")}）

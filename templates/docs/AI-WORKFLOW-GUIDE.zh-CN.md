@@ -12,9 +12,10 @@
 ### 安装步骤
 1. **在目标项目目录（空白目录或存量项目均可）执行 1 次安装命令**：
    ```bash
-   npx --yes github:<owner>/ai-dev-kit
+   npx --yes https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz
    ```
    - 默认适配 **Antigravity + Codex**；如需扩展至 Claude Code 或 Cursor，追加参数：`--tools=antigravity,codex,claude,cursor`。
+   - 若偏好 `github:` 简写且本机为 npm 12+（默认禁止 git 源，`EALLOWGIT`），使用：`npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit`。
    - 后续升级规则、门禁或技能时，重跑同一命令即可（保留存量项目自定义配置）。
 2. **检查终端输出**：
    - 输出 `✓ ai-dev-kit 初始化完成` → 安装成功，直接进入第 1 节。
@@ -145,7 +146,7 @@ npx --yes skills remove <skill-name> -a '*' -y
 
 ### 6.5 与质量门禁及基座升级的兼容性
 - **不干扰门禁**：安装至 `.agents/skills/`（及各工具技能目录）的第三方技能属于工具目录，不会触发 `pre-commit` 反降标误报，也不会被 `pre-push`/`ci` 误判为待测源码。
-- **升级零丢失**：后续重跑 `npx --yes github:<owner>/ai-dev-kit` 升级基座时，安装器不会删除用户自行安装的第三方技能，也不会覆盖 `AGENTS.md` 受管区块之外的自定义路由规则。
+- **升级零丢失**：后续重跑 `npx --yes https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz` 升级基座时，安装器不会删除用户自行安装的第三方技能，也不会覆盖 `AGENTS.md` 受管区块之外的自定义路由规则。
 
 ---
 
