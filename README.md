@@ -6,29 +6,32 @@
 
 ## 1. 安装与升级
 
-在目标项目根目录直接执行（推荐归档包地址，兼容 npm 10 / 11 / 12，无需配置 GitHub SSH，且不会触发 npm 12+ 的 `EALLOWGIT` 拦截）：
+在目标项目根目录直接执行（npm 12+ 默认将 `allow-git` 与 `allow-remote` 均设为 `none`，需按以下实测命令显式放行）：
 
 ```bash
-npx --yes https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz
+# 推荐（最简命令，npm 12+ 实测通过）：
+npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit
+
+# 无 GitHub SSH Key 的公开环境可用归档包地址（npm 12+ 实测通过）：
+npx --yes --allow-remote=root https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz
 ```
 
-> 若使用 `github:` 简写且本机为 npm 12+（默认 `allow-git=none`），需附加 `--allow-git=root`（或 `--allow-git=all`）：
-> `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit`
+> 若使用旧版 npm（< 11.10，尚未引入 `--allow-git` 参数），去掉 `--allow-git=root` 直接执行 `npx --yes github:GreedyWhale/ai-dev-kit` 即可。
 
 ### 常用参数
 
 ```bash
 # 默认适配 Antigravity 与 Codex；按需扩展其他运行时：
-npx --yes https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz --tools=antigravity,codex,claude,cursor
+npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=antigravity,codex,claude,cursor
 
 # 预览执行步骤，不修改文件：
-npx --yes https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz --dry-run
+npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --dry-run
 
 # 跳过远程拉取，仅同步本地模板与质量门禁：
-npx --yes https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz --skip-install
+npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install
 
 # 跳过生成 .github/workflows/ci.yml：
-npx --yes https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz --no-ci
+npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --no-ci
 ```
 
 ---
