@@ -1,0 +1,19 @@
+name: Quality Gates
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # If your project uses a specific language runtime (Python, Go, Rust, Node version, etc.),
+      # your AI agent should add the standard setup step + dependency install right here.
+
+      - name: Run ai-dev-kit CI hygiene & verification contract
+        run: node .ai-dev-kit/hooks/runner.mjs ci

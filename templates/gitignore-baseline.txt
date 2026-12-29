@@ -1,0 +1,16 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+!.env.dist
+
+# Common dependency, cache, and OS artifacts
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+*.log

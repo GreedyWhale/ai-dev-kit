@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "description": "Single source of truth for project verification (shared by AI inner loop, pre-push hook, and CI). Once the tech stack is chosen, the AI populates verify.command.",
+  "preCommit": {
+    "maxFileSizeMB": 5,
+    "allowRootMarkdown": [
+      "AGENTS.md",
+      "CLAUDE.md",
+      "GEMINI.md",
+      "README.md",
+      "README.zh-CN.md",
+      "CONSTRAINTS.md",
+      "CHANGELOG.md",
+      "CONTRIBUTING.md",
+      "SECURITY.md",
+      "CODE_OF_CONDUCT.md",
+      "LICENSE.md",
+      "DESIGN.md",
+      "ARCHITECTURE.md"
+    ],
+    "blockedRootPatterns": [
+      ".*_SUMMARY\\.md$",
+      ".*_NOTES\\.md$",
+      ".*_REPORT\\.md$",
+      ".*_AUDIT\\.md$",
+      "^PLAN.*\\.md$",
+      "^TODO.*\\.md$",
+      "^WALKTHROUGH.*\\.md$",
+      "^HANDOFF.*\\.md$"
+    ],
+    "allowSuppressionCommentMarker": "gate-allow:"
+  },
+  "verify": {
+    "command": "",
+    "timeoutSeconds": 60,
+    "env": {
+      "CI": "true"
+    }
+  }
+}
