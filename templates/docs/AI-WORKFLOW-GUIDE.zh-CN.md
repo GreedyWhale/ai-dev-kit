@@ -142,7 +142,7 @@ npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex
 | **1. 立项确认门** | 首次 `/gsd-new-project` 生成路线图前 | 将执行模式选为 **`interactive`**（不要选 `yolo`），看清分几阶段、每阶段做什么再放行；手里已有大量原始文档（PRD、ADR 等）时，先放入仓库跑 **`/gsd-ingest-docs`** 让 AI 消化建库。 |
 | **2. 讨论代入点** | 跑 `/gsd-discuss-phase N` 觉得对业务不熟、开始机械回“继续” | 立刻刹车——用 `/gsd-settings`（或让 AI 改 `.planning/config.json`）把 `workflow.discuss_mode` 设为 **`assumptions`**（同时确认 `mode` 为 `interactive`），改为 AI 先出完整假设草案 + 演一遍用户剧本，你只做 2–4 次纠偏（也可用 `/gsd-discuss-phase N --assumptions` 仅预览假设）。 |
 | **3. 阶段完工验收点** | 看到 `Phase N is complete` 但没亲眼看到成果 | **别直接进下一阶段**：让 AI 给出单行本地演示启动命令和 3 步清单自己上手点一遍，再按需运行 **`/gsd-verify-work N`** 逐条核对并沉淀返工缺口。 |
-| **4. UI 打磨时机** | 验收时觉得页面很丑、想马上调样式 | 默认 `standard` 档位隐藏了前端视觉设计阶段，MVP 早期出素颜页面属正常现象，**不建议在 Phase 1 逐像素精修 CSS**（后续阶段加导航/表单会推翻重调）。建议等核心功能页面齐了，按 [第 6 节](#6-按需插拔第三方-skill以补充-ui-设计技能为例) 外挂 UI 技能并用 `/gsd-phase --insert N` 集中打磨一次；重前端项目若想从头定视觉规范，也可用 `/gsd-surface` 按需开启 `ui` 技能簇。 |
+| **4. UI 打磨时机** | 验收时觉得页面很丑、想马上调样式 | **无设计稿时**：默认 `standard` 档位隐藏了前端视觉设计阶段，MVP 早期出素颜页面属正常现象，**不建议在 Phase 1 逐像素精修 CSS**（后续阶段加导航/表单会推翻重调）；建议等核心功能页面齐了，按 [第 6 节](#6-按需插拔第三方-skill以补充-ui-设计技能为例) 外挂 UI 技能并用 `/gsd-phase --insert N` 集中打磨一次（偏前端项目也可用 `/gsd-surface` 开启 `ui` 技能簇）。**一开始已有设计稿时则相反**：将轻量规范/原型/切图（单文件 < 5MB）放入 `docs/design/` 并在 `/gsd-discuss-phase 1` 明确引用，从 Phase 1 就直接落齐样式基座与公共组件，不必后期集中返工，也无需再装创意类 UI 技能。 |
 
 - **不必通读上千行 `*-PLAN.md`**：`.planning/` 中的 `*-PLAN.md` 是面向执行 AI 的技术施工单。根目录 `AGENTS.md` 已约定 AI 在立项、讨论与规划收尾时自动输出**一屏人话三段式导览**（全景进度图 + 3–5 步无技术黑话的用户画面剧本 + 你的行动清单）。如偶发未输出或隔天回来忘记进度，直接发一句即可：
   > `用一屏人话导览告诉我：现在到哪一步、这一阶段用户屏幕上会多出什么功能、接下来需要我做哪几件事。`
