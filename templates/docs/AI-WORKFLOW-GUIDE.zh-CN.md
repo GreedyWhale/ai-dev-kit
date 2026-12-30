@@ -6,18 +6,22 @@
 
 ## 0. 安装、升级与环境配置
 
-### 环境前提与命令源说明
+### 环境前提
 - 本机已安装 `Git` 与 `Node.js`（>= 18）。当前仅正式支持并实测验证 **Antigravity** 与 **Codex**。
-- 下文默认以 npm 12+ 的 `github:` 形式书写命令：
-  - 若本机未配置 GitHub SSH Key（公开环境），将 `--allow-git=root github:GreedyWhale/ai-dev-kit` 替换为 `--allow-remote=root https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz`；
-  - 若本机为旧版 npm（< 11.10），去掉 `--allow-git=root` 即可。
 
 ### 0.1 首次接入（空白项目或存量老项目）
-1. **在目标项目根目录执行 1 次安装命令**：
+1. **在目标项目根目录执行 1 次安装命令**（按你的本机环境直接复制对应的一行，下文附加参数时在对应命令末尾直接追加即可）：
    ```bash
+   # 情况 1：已配置 GitHub SSH Key（npm 12+，推荐）：
    npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit
+
+   # 情况 2：未配置 GitHub SSH Key（公开环境，npm 12+）：
+   npx --yes --allow-remote=root https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz
+
+   # 情况 3：旧版 npm（< 11.10）：
+   npx --yes github:GreedyWhale/ai-dev-kit
    ```
-   - 终端会弹出一步菜单让你选择当前项目要激活的工具（**推荐单工具激活**，仅选 **Antigravity** 或仅选 **Codex**，避免技能列表重复与约 19 MB 冗余引擎）；也可跳过菜单直接传 `--tools=codex`、`--tools=antigravity` 或 `--tools=antigravity,codex`。
+   - 终端会弹出一步菜单让你选择当前项目要激活的工具（**推荐单工具激活**，仅选 **Antigravity** 或仅选 **Codex**，避免技能列表重复与约 19 MB 冗余引擎）；也可跳过菜单直接在末尾追加 `--tools=codex`、`--tools=antigravity` 或 `--tools=antigravity,codex`。
 2. **检查终端输出**：
    - 输出 `✓ ai-dev-kit 初始化完成` → 安装成功，直接进入第 1–3 节开始开发。
    - **仅当**终端输出 `⚠` 并提示生成 `.agents/ai-dev-kit-repair.md`（上游个别技能改名或拉取失败）→ 在 AI 对话中发送：
@@ -163,11 +167,17 @@ npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex
    ```bash
    npx --yes skills add <owner>/<repo> --list
    ```
-2. **只安装所需的单个技能到当前项目**（`-p` 表示项目级本地安装，`-a` 与本项目当前激活的工具保持一致）：
+2. **只安装所需的单个技能到当前项目**（`-p` 表示项目级本地安装，按本项目激活的工具直接复制对应一行）：
    ```bash
+   # 当前项目激活 Codex：
    npx --yes skills add <owner>/<repo> -p -y -a codex -s <skill-name>
+
+   # 当前项目激活 Antigravity：
+   npx --yes skills add <owner>/<repo> -p -y -a antigravity -s <skill-name>
+
+   # 当前项目双工具并存：
+   npx --yes skills add <owner>/<repo> -p -y -a antigravity codex -s <skill-name>
    ```
-   - 如激活的是 Antigravity，将 `-a` 参数替换为 `antigravity`；双工具并存时可同时列出 `-a antigravity codex`。
    - 若为团队自研单文件技能，直接放到 `.agents/skills/<skill-name>/SKILL.md` 即可（Antigravity 与 Codex 均原生扫描 `.agents/skills/`，无需向 `.codex/skills/` 重复复制）。
 
 ### 6.3 在工作流中生效与提高触发稳定性
@@ -201,13 +211,13 @@ npx --yes skills remove <skill-name> -a '*' -y
 
 ### 7.1 全部非 Skill 终端命令速查表
 
-下表列出除 Open-GSD / 第三方 Skill 自带命令外的所有终端命令，均可在项目根目录直接复制执行。其中 **Git 门禁类命令平时随 `git commit` / `git push` 自动触发，无需人工记忆或手敲**，仅在预检或排错时按需使用：
-
-> **命令源替换说明**：无 GitHub SSH Key 的公开环境，将下表中 `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit` 替换为 `npx --yes --allow-remote=root https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz`；旧版 npm（< 11.10）去掉 `--allow-git=root` 即可。
+下表列出除 Open-GSD / 第三方 Skill 自带命令外的所有终端命令，均可在项目根目录直接复制执行。其中 **Git 门禁类命令平时随 `git commit` / `git push` 自动触发，无需人工记忆或手敲**，仅在预检或排错时按需使用；未配置 GitHub SSH Key 或使用旧版 npm 时，选用前 3 行对应的基础命令并在末尾追加相同参数即可：
 
 | 分类 | 什么时候用（真实触发场景） | 日常需手敲？ | 完整可执行命令 |
 | --- | --- | --- | --- |
-| **初始化与激活** | **新建项目或老项目首次接入**，不想记工具参数，希望按菜单一步选定 | 仅首次 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit` |
+| **初始化与激活** | **新建项目或老项目首次接入**（有 SSH Key，npm 12+，按菜单选工具） | 仅首次 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit` |
+| **初始化与激活** | **新建项目或老项目首次接入**（无 SSH Key 公开环境，npm 12+） | 仅首次 | `npx --yes --allow-remote=root https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz` |
+| **初始化与激活** | **新建项目或老项目首次接入**（旧版 npm < 11.10） | 仅首次 | `npx --yes github:GreedyWhale/ai-dev-kit` |
 | **初始化与激活** | 明确只用 Codex，进行**首次安装**或**升级到最新版** Open-GSD / 技能 / 门禁 | 首次 / 升级时 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex` |
 | **初始化与激活** | 明确只用 Antigravity，进行**首次安装**或**升级到最新版** | 首次 / 升级时 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=antigravity` |
 | **初始化与激活** | 确需在**同一仓库交替使用** Antigravity 与 Codex（自动写入 `.codex/config.toml` 去重） | 仅双工具项目 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=antigravity,codex` |
