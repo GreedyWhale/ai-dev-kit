@@ -121,6 +121,14 @@ npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex
 | **3. 调研与规划** | `/gsd-plan-phase 1` | 审阅拆解后的任务计划 | 检索现有代码库与外部官方文档（`source-driven-development`），拆解为带依赖波次的原子计划 |
 | **4. 实施与验收** | `/gsd-execute-phase 1` | 验收最终运行结果 | 按波次在独立子上下文实现与验证（按需介入 `incremental-implementation`、`test-driven-development`、`debugging-and-error-recovery`、`security-and-hardening`、`code-simplification`、`documentation-and-adrs`），并在阶段尾段自动运行 `gsd-code-review`（结合 `code-review-and-quality`）与 `gsd-verifier` |
 
+### 防迷路指南：进入角色与“一屏人话导览”
+- **立项与讨论推荐配置（避免被节奏推着走）**：
+  - 首次执行 `/gsd-new-project` 时，将执行模式选为 **`interactive`**（不要选 `yolo`，避免跳过需求与路线图确认门）。
+  - 对业务细节尚不熟悉、不习惯被连珠炮式选择题拷问时，执行 `/gsd-settings`（或让 AI 将 `.planning/config.json` 中 `workflow.discuss_mode` 设为 **`assumptions`**，同时确认 `mode` 为 `interactive`）。开启后，`/gsd-discuss-phase N` 会由 AI 先拟出完整默认假设方案，你只需做 2–4 次“对 / 不对”的纠偏（也可随时运行 `/gsd-discuss-phase N --assumptions` 仅预览假设）。
+  - 手头已有大量原始资料（PRD、ADR、需求文档等）时，先将文档放入仓库再运行 **`/gsd-ingest-docs`**，让 AI 先吸收消化再进入规划。
+- **不必通读上千行 `*-PLAN.md`**：`.planning/` 中的 `*-PLAN.md` 是面向执行 AI 的技术施工单。根目录 `AGENTS.md` 已约定 AI 在立项、讨论与规划收尾时自动输出**一屏人话三段式导览**（全景进度图 + 3–5 步无技术黑话的用户画面剧本 + 你的行动清单）。如偶发未输出或隔天回来忘记进度，直接发一句即可：
+  > `用一屏人话导览告诉我：现在到哪一步、这一阶段用户屏幕上会多出什么功能、接下来需要我做哪几件事。`
+
 ### 阶段切换与上下文重置
 - 完成 Phase N 后，**直接开启新对话**，输入 `/gsd-discuss-phase <N+1>` 进入下一阶段。
 - 如需中断后恢复或查看当前进度，可在新对话执行 `/gsd-progress` 或 `/gsd-resume-work`（`standard` 档位已内置）。

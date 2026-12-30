@@ -6,6 +6,9 @@ This contract applies to **every** AI coding agent working in this repository.
 
 - **Large / multi-session work** -> Owned by **Open-GSD** (`gsd-new-project` / `gsd-onboard` -> `gsd-discuss-phase` -> `gsd-plan-phase` -> `gsd-execute-phase`, with built-in end-of-phase `gsd-code-review` and `gsd-verifier`).
 - **Small fixes / single-session tasks (< 2h)** -> Skip GSD; clarify ambiguities first, then execute directly.
+- **Role-grounding & 1-screen planning handoffs** (non-blocking UX rule; never writes extra planning files):
+  - Before asking detailed product questions in `gsd-discuss-phase` (or any discovery chat), briefly walk through the user-facing scenario with sensible defaults so the user can react and correct rather than invent from scratch.
+  - When finishing `gsd-new-project`, `gsd-discuss-phase`, or `gsd-plan-phase` — or when the user asks where things stand — include a 1-screen plain-language brief: (1) mini phase progress map marking current position, (2) 3–5 step non-technical walkthrough of what users will see on screen (no framework/config jargon), and (3) the user's concrete action checklist (next command, any mid-run approval gate, and final acceptance checks).
 - **Installed `.agents/skills/*` routing (apply when relevant to the task)**:
   - Unfamiliar framework/SDK APIs -> `source-driven-development`
   - Implementing & testing -> `incremental-implementation`, `test-driven-development`
