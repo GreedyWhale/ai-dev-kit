@@ -4,32 +4,73 @@
 
 ---
 
-## 0. 安装与初始化
+## 0. 安装、升级与环境配置
 
-### 环境前提
-- 本机已安装 `Git` 与 `Node.js`（>= 18）。
+### 环境前提与命令源说明
+- 本机已安装 `Git` 与 `Node.js`（>= 18）。当前仅正式支持并实测验证 **Antigravity** 与 **Codex**。
+- 下文默认以 npm 12+ 的 `github:` 形式书写命令：
+  - 若本机未配置 GitHub SSH Key（公开环境），将 `--allow-git=root github:GreedyWhale/ai-dev-kit` 替换为 `--allow-remote=root https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz`；
+  - 若本机为旧版 npm（< 11.10），去掉 `--allow-git=root` 即可。
 
-### 安装步骤
-1. **在目标项目目录（空白目录或存量项目均可）执行 1 次安装命令**：
+### 0.1 首次接入（空白项目或存量老项目）
+1. **在目标项目根目录执行 1 次安装命令**：
    ```bash
-   # npm 12+（默认禁止 git/remote 源，需显式放行）：
    npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit
    ```
-   - 若本机未配置 GitHub SSH Key（公开仓库），改用归档包命令：`npx --yes --allow-remote=root https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz`。
-   - 若本机为旧版 npm（< 11.10），去掉 `--allow-git=root` 直接执行 `npx --yes github:GreedyWhale/ai-dev-kit`。
-   - **主动激活目标工具（仅正式支持并实测验证 Antigravity 与 Codex）**：交互终端下省略 `--tools` 会弹出一步菜单供选择当前项目使用的工具（推荐单工具激活，如仅选 **Antigravity** 或仅选 **Codex**，避免重复技能与约 19 MB 冗余引擎）；也可直接传 `--tools=codex` 或 `--tools=antigravity`。
-   - **同仓库混用 Antigravity + Codex**：若显式选择双工具并存（`--tools=antigravity,codex`），安装器会自动在 `.codex/config.toml` 受管区块中屏蔽 `.agents/skills/gsd-*/SKILL.md`，避免 Codex 列出两份 `$gsd-*`。因 Codex 要求该配置使用本机绝对路径，仓库移动、换机或切换 Git worktree 后执行一次 `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install` 即可自动刷新。
-   - **后续升级或切换工具**：
-     - 升级当前已激活工具与门禁：重跑对应 `--tools=<当前工具>` 命令即可（保留存量项目自定义配置）。
-     - 卸载不再使用的某一套 Open-GSD（不伤 Addy 8 项技能）：运行 Open-GSD 原生卸载命令，例如卸载 Antigravity 版：`npx --yes @opengsd/gsd-core@latest --antigravity --local --uninstall`（卸载 Codex 版则把 `--antigravity` 换为 `--codex`），随后重跑 `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install` 自动清理旧去重区块。
+   - 终端会弹出一步菜单让你选择当前项目要激活的工具（**推荐单工具激活**，仅选 **Antigravity** 或仅选 **Codex**，避免技能列表重复与约 19 MB 冗余引擎）；也可跳过菜单直接传 `--tools=codex`、`--tools=antigravity` 或 `--tools=antigravity,codex`。
 2. **检查终端输出**：
-   - 输出 `✓ ai-dev-kit 初始化完成` → 安装成功，直接进入第 1 节。
-   - **仅当**终端输出 `⚠` 并提示生成 `.agents/ai-dev-kit-repair.md`（上游个别技能改名或拉取失败）→ 在 AI 对话中发送终端给出的修复指令：
+   - 输出 `✓ ai-dev-kit 初始化完成` → 安装成功，直接进入第 1–3 节开始开发。
+   - **仅当**终端输出 `⚠` 并提示生成 `.agents/ai-dev-kit-repair.md`（上游个别技能改名或拉取失败）→ 在 AI 对话中发送：
      > `读取 .agents/ai-dev-kit-repair.md，按四层架构规范补齐缺失技能并删除修复单。`
-3. **新设备克隆已有仓库时（仅执行 1 次）**：
-   ```bash
-   git config --local core.hooksPath .ai-dev-kit/hooks
-   ```
+3. **团队协作时哪些目录该提交进 Git**：
+   - **建议提交共享**：`AGENTS.md`、`.ai-dev-kit/`、`.github/workflows/ci.yml`、`docs/AI-WORKFLOW-GUIDE.zh-CN.md`、`.planning/`（如团队共享规划）。
+   - **按本机各自生成（不建议跨机器直接复用）**：`.agents/` 与 `.codex/` 中的 `hooks.json`（及双装时的 `.codex/config.toml` 去重路径）写入了本机 Node 与项目目录绝对路径，新设备或新成员克隆后按 0.3 节在本地生成即可。
+
+### 0.2 已有项目同步升级与工具切换
+当你本地已有旧版 `ai-dev-kit` 初始化过的项目（例如早期默认双装导致 Codex 出现两条 `$gsd-*`，或想同步新版门禁/手册/技能），在项目根目录按你的目标形态执行对应步骤（**无损操作，不会覆盖你已自定义的 `.ai-dev-kit/gates.json`、`.github/workflows/ci.yml` 或 `AGENTS.md` 受管区块外内容**）：
+
+- **场景 A：今后只用 Codex（推荐，0 重复且省约 19 MB）**
+  1. 卸载多余的 Antigravity 版 Open-GSD（仅清理 Antigravity 引擎和 `gsd-*`，保留共享的 8 项 Addy 技能与 `.codex/`）：
+     ```bash
+     npx --yes @opengsd/gsd-core@latest --antigravity --local --uninstall
+     ```
+  2. 同步最新版模板、门禁与手册（二选一）：
+     ```bash
+     # 只同步本地门禁、AGENTS.md 受管区块与最新手册（最快，并自动清理旧去重区块）：
+     npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install
+
+     # 或顺带把 Codex 版 Open-GSD 与 8 项 Addy 技能一起升级到最新：
+     npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex
+     ```
+  3. **重开一个 Codex 会话**即可生效。
+
+- **场景 B：今后只用 Antigravity**
+  1. 卸载多余的 Codex 版 Open-GSD：
+     ```bash
+     npx --yes @opengsd/gsd-core@latest --codex --local --uninstall
+     ```
+  2. 同步最新版模板与门禁（想顺带升级 Antigravity 版 Open-GSD 与技能则改传 `--tools=antigravity`）：
+     ```bash
+     npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install
+     ```
+
+- **场景 C：必须同时保留 Antigravity + Codex（同仓库双工具混用）**
+  1. 无需卸载，直接执行：
+     ```bash
+     npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install
+     ```
+     脚本会自动检测双装并在 `.codex/config.toml` 受管区块中屏蔽 `.agents/skills/gsd-*/SKILL.md`，同时更新门禁与手册。
+  2. **重开一个 Codex 会话**即可消除重复列表（后续若移动项目路径、换电脑或切换 Git worktree，重跑此命令即可自动刷新绝对路径）。
+
+### 0.3 新设备或团队新成员克隆已有仓库
+克隆完成后，在项目根目录执行以下两步（每台新设备仅需 1 次）：
+```bash
+# 1. 激活本地 Git 质量门禁（Git 克隆仓库时不会自动同步 core.hooksPath）
+git config --local core.hooksPath .ai-dev-kit/hooks
+
+# 2. 若仓库未提交本机运行时目录（或换机后路径变化），按你本机使用的工具补装/刷新一次（例如 Codex）：
+npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex
+```
 
 ---
 
@@ -62,15 +103,16 @@
 ## 3. 主线任务标准流程
 
 ```text
-[项目立项，仅 1 次]              [每个 Phase 按顺序循环]
-/gsd-new-project  ──▶  /gsd-discuss-phase N  ──▶  /gsd-plan-phase N  ──▶  /gsd-execute-phase N
-                                                                              │
-                                                        自动按需介入 8 项 agent-skills + 尾段独立评审与验证
+[项目接入，仅 1 次]                                 [每个 Phase 按顺序循环]
+新项目: /gsd-new-project  ─┐
+                           ├──▶  /gsd-discuss-phase N  ──▶  /gsd-plan-phase N  ──▶  /gsd-execute-phase N
+老项目: /gsd-onboard      ─┘                                                                 │
+                                                                       自动按需介入 8 项 agent-skills + 尾段独立评审与验证
 ```
 
 | 阶段 | 用户输入命令 | 用户动作 | 系统行为与产物 |
 | --- | --- | --- | --- |
-| **1. 立项** | `/gsd-new-project` | 描述产品目标并确认范围与偏好 | 在 `.planning/` 生成项目定义、配置与分阶段路线图（Phase 1..N） |
+| **1. 立项 / 接入** | 新项目：`/gsd-new-project`<br>已有代码老项目：`/gsd-onboard` | 描述产品目标（老项目会先扫描现有代码库与文档），确认范围与偏好 | 在 `.planning/` 生成项目定义、代码库测绘（老项目）、配置与分阶段路线图（Phase 1..N） |
 | **2. 需求对齐** | `/gsd-discuss-phase 1` | 逐项确认该阶段的实现细节与边界 | 将编号决策持久化到阶段上下文文件 |
 | **3. 调研与规划** | `/gsd-plan-phase 1` | 审阅拆解后的任务计划 | 检索现有代码库与外部官方文档（`source-driven-development`），拆解为带依赖波次的原子计划 |
 | **4. 实施与验收** | `/gsd-execute-phase 1` | 验收最终运行结果 | 按波次在独立子上下文实现与验证（按需介入 `incremental-implementation`、`test-driven-development`、`debugging-and-error-recovery`、`security-and-hardening`、`code-simplification`、`documentation-and-adrs`），并在阶段尾段自动运行 `gsd-code-review`（结合 `code-review-and-quality`）与 `gsd-verifier` |
@@ -200,8 +242,11 @@ npx --yes skills remove <skill-name> -a '*' -y
 
 | 触发条件 | 是否需用户介入 | 标准操作 / 发送给 AI 的指令 |
 | --- | --- | --- |
+| **Codex 建议列表出现两份同名 `$gsd-*`** | 是 | 按第 0.2 节选择退回单工具（推荐卸载 Antigravity 版）或执行 `--skip-install` 生成 `.codex/config.toml` 去重块，随后**重开 Codex 会话**。 |
 | **安装终端出现 `⚠` 并生成 `.agents/ai-dev-kit-repair.md`** | 是（仅异常时） | `读取 .agents/ai-dev-kit-repair.md，按四层架构规范补齐缺失技能并删除修复单。` |
+| **存量老项目已有 Husky / Lefthook / 自定义钩子，安装器提示已跳过覆盖** | 是（仅首次接入） | 按终端提示，在项目现有 `pre-commit` / `pre-push` 钩子中分别追加一行：`node .ai-dev-kit/hooks/runner.mjs pre-commit` 与 `node .ai-dev-kit/hooks/runner.mjs pre-push`。 |
 | **`git push` 或 CI 因 `verify.command` 为空被阻断** | 是 | `按 AGENTS.md 第 4 节要求，为当前技术栈配置非交互带超时测试与静态检查，并写入 .ai-dev-kit/gates.json 与 .github/workflows/ci.yml。` |
 | **提交被 `pre-commit` 门禁阻断** | 是 | `提交被质量门禁阻断，请修复根本原因后重新提交，禁止跳过钩子或清空 gates.json。` |
+| **某一行确有合理原因需临时豁免反降标检查（如第三方 SDK 缺类型必须写 `@ts-ignore`）** | 按需 | 在该行注释末尾追加 `gate-allow: <具体原因>`（例如 `// @ts-ignore gate-allow: 第三方 SDK 类型定义缺失`），门禁将放行该行并保留审计记录。 |
 | **单次对话过长导致输出质量下降** | 是 | 开启新对话，执行 `/gsd-progress` 或当前阶段命令继续。 |
 | **需增删改项目阶段** | 按需 | 在对话中执行 `/gsd-phase`。 |

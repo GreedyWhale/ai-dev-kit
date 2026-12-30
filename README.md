@@ -4,38 +4,57 @@
 
 ---
 
-## 1. 安装与升级
+## 1. 安装、升级与工具切换
 
-在目标项目根目录直接执行（npm 12+ 默认将 `allow-git` 与 `allow-remote` 均设为 `none`，需按以下实测命令显式放行）：
+> **环境前提**：本机已安装 `Git` 与 `Node.js`（>= 18）。当前正式支持并端到端实测验证 **Antigravity** 与 **Codex**。
+> **命令源说明**：npm 12+ 默认将 `allow-git` 与 `allow-remote` 均设为 `none`，需按下方实测命令显式放行。若本机无 GitHub SSH Key（公开环境），把 `--allow-git=root github:GreedyWhale/ai-dev-kit` 替换为 `--allow-remote=root https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz`；旧版 npm（< 11.10）去掉 `--allow-git=root` 即可。
+
+### 1.1 首次接入（新项目或老项目）
+
+在目标项目根目录执行 1 次命令，按终端菜单选择要激活的工具（推荐单工具激活，避免重复技能与约 19 MB 冗余引擎）：
 
 ```bash
-# 推荐（最简命令，npm 12+ 实测通过）：
 npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit
-
-# 无 GitHub SSH Key 的公开环境可用归档包地址（npm 12+ 实测通过）：
-npx --yes --allow-remote=root https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz
 ```
 
-> 若使用旧版 npm（< 11.10，尚未引入 `--allow-git` 参数），去掉 `--allow-git=root` 直接执行 `npx --yes github:GreedyWhale/ai-dev-kit` 即可。
+- 也可以跳过菜单直接指定工具：`--tools=codex`、`--tools=antigravity` 或 `--tools=antigravity,codex`。
+- **团队协作与 Git 提交说明**：`AGENTS.md`、`.ai-dev-kit/`、`.github/workflows/ci.yml`、`docs/`、`.planning/` 适合提交进 Git 共享；`.agents/` 与 `.codex/` 中的 `hooks.json` 含本机 Node 与项目绝对路径，新成员或换机克隆后在本地各自运行一次初始化与 `git config --local core.hooksPath .ai-dev-kit/hooks` 即可。
 
-### 常用参数
+### 1.2 已有项目同步升级与工具切换
+
+如果项目之前已用旧版 `ai-dev-kit` 初始化过（例如早期默认同时装了 Antigravity 与 Codex，导致 Codex 出现两份 `$gsd-*`），在项目根目录按目标形态执行对应步骤（**无损同步，不会覆盖已自定义的 `.ai-dev-kit/gates.json`、`.github/workflows/ci.yml` 或 `AGENTS.md` 受管区块外规则**）：
+
+- **场景 A：今后只用 Codex（推荐，0 重复且省约 19 MB）**
+  ```bash
+  # 1. 卸载多余的 Antigravity 版 Open-GSD（仅清 Antigravity 引擎，保留共享的 8 项 Addy 技能）
+  npx --yes @opengsd/gsd-core@latest --antigravity --local --uninstall
+  # 2. 同步最新版模板、门禁与手册（想顺带升级 Codex 版 Open-GSD 与技能则把 --skip-install 换为 --tools=codex）
+  npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install
+  ```
+  完成后**重开一个 Codex 会话**即可生效。
+
+- **场景 B：今后只用 Antigravity**
+  ```bash
+  # 1. 卸载多余的 Codex 版 Open-GSD
+  npx --yes @opengsd/gsd-core@latest --codex --local --uninstall
+  # 2. 同步最新版模板与门禁（想顺带升级 Antigravity 版 Open-GSD 与技能则把 --skip-install 换为 --tools=antigravity）
+  npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install
+  ```
+
+- **场景 C：必须同时保留 Antigravity + Codex（双工具混用）**
+  ```bash
+  # 无需卸载，直接同步即可自动在 .codex/config.toml 写入去重区块屏蔽重复的 .agents/skills/gsd-*
+  npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install
+  ```
+  完成后**重开 Codex 会话**即可消除重复列表（换机、移动目录或切换 Git worktree 后重跑此命令可刷新路径）。
+
+### 1.3 其他常用参数
 
 ```bash
-# 直接运行（交互终端）会弹出 1 步菜单让你主动选择要激活的 AI 工具（推荐单工具激活，避免重复技能）。
-# 也可直接显式指定单个工具（推荐，例如只用 Codex 或只用 Antigravity）：
-npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex
-npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=antigravity
-
-# 确需同一仓库同时使用 Antigravity 与 Codex（自动在 .codex/config.toml 写入去重规则）：
-npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=antigravity,codex
-
-# 预览执行步骤，不修改文件：
+# 预览执行步骤，不修改任何文件：
 npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex --dry-run
 
-# 跳过远程拉取，仅同步本地模板、门禁与 Codex 去重配置：
-npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install
-
-# 跳过生成 .github/workflows/ci.yml：
+# 跳过生成 .github/workflows/ci.yml（非 GitHub Actions 项目）：
 npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex --no-ci
 ```
 
