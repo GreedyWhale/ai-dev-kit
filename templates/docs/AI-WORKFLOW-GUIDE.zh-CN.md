@@ -7,7 +7,7 @@
 | 你此刻卡在哪里 | 直接看这里 |
 | --- | --- |
 | 首次接入、升级旧版、切换 Codex / Antigravity 或换新电脑 | [第 0 节 · 安装、升级与环境配置](#0-安装升级与环境配置) |
-| 讨论进不了角色、看完规划记不住，或不知何时该刹车 | [第 3.1 节 · 主线关键刹车点](#31-主线关键刹车点别一路点继续) |
+| 讨论进不了角色、分不清 `mode` / `discuss_mode`，或不知何时该刹车 | [第 3.1 节 · 主线关键刹车点](#31-主线关键刹车点别一路点继续) & [第 3.2 节 · 模式对照](#32-核心运行模式对照mode-与-workflowdiscuss_mode) |
 | 阶段做完看不到成果，不知道怎么亲眼验收 | [第 3 节 · 第 4–5 步（单行演示 + `/gsd-verify-work`）](#3-主线任务标准流程) |
 | 页面太丑，拿不准现在要不要调 UI 或想外挂设计技能 | [第 3.1 节 · UI 打磨时机](#31-主线关键刹车点别一路点继续) & [第 6 节 · 按需插拔第三方 Skill](#6-按需插拔第三方-skill以补充-ui-设计技能为例) |
 | 临时修个小 Bug / 改局部功能（< 2 小时） | [第 4 节 · 常规小型任务流程](#4-常规小型任务流程) |
@@ -42,40 +42,13 @@
    - **按本机各自生成（不建议跨机器直接复用）**：`.agents/` 与 `.codex/` 中的 `hooks.json`（及双装时的 `.codex/config.toml` 去重路径）写入了本机 Node 与项目目录绝对路径，新设备或新成员克隆后按 0.3 节在本地生成即可。
 
 ### 0.2 已有项目同步升级与工具切换
-当你本地已有旧版 `ai-dev-kit` 初始化过的项目（例如早期默认双装导致 Codex 出现两条 `$gsd-*`，或想同步新版门禁/手册/技能），在项目根目录按你的目标形态执行对应步骤（**无损操作，不会覆盖你已自定义的 `.ai-dev-kit/gates.json`、`.github/workflows/ci.yml` 或 `AGENTS.md` 受管区块外内容**）：
+旧版 `ai-dev-kit` 项目升级、单双工具切换或路径变更刷新均在项目根目录执行（**无损操作，不覆盖自定义的 `.ai-dev-kit/gates.json`、`.github/workflows/ci.yml` 或 `AGENTS.md` 受管区块外内容**；以下命令以 SSH 版 `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit` 为例，无 SSH/旧 npm 按 0.1 节替换前缀即可）：
 
-- **场景 A：今后只用 Codex（推荐，0 重复且省约 19 MB）**
-  1. 卸载多余的 Antigravity 版 Open-GSD（仅清理 Antigravity 引擎和 `gsd-*`，保留共享的 8 项 Addy 技能与 `.codex/`）：
-     ```bash
-     npx --yes @opengsd/gsd-core@latest --antigravity --local --uninstall
-     ```
-  2. 同步最新版模板、门禁与手册（二选一）：
-     ```bash
-     # 只同步本地门禁、AGENTS.md 受管区块与最新手册（最快，并自动清理旧去重区块）：
-     npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install
-
-     # 或顺带把 Codex 版 Open-GSD 与 8 项 Addy 技能一起升级到最新：
-     npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex
-     ```
-  3. **重开一个 Codex 会话**即可生效。
-
-- **场景 B：今后只用 Antigravity**
-  1. 卸载多余的 Codex 版 Open-GSD：
-     ```bash
-     npx --yes @opengsd/gsd-core@latest --codex --local --uninstall
-     ```
-  2. 同步最新版模板与门禁（想顺带升级 Antigravity 版 Open-GSD 与技能则改传 `--tools=antigravity`）：
-     ```bash
-     npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install
-     ```
-
-- **场景 C：必须同时保留 Antigravity + Codex（同仓库双工具混用）**
-  1. 无需卸载，直接执行：
-     ```bash
-     npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install
-     ```
-     脚本会自动检测双装并在 `.codex/config.toml` 受管区块中屏蔽 `.agents/skills/gsd-*/SKILL.md`，同时更新门禁与手册。
-  2. **重开一个 Codex 会话**即可消除重复列表（后续若移动项目路径、换电脑或切换 Git worktree，重跑此命令即可自动刷新绝对路径）。
+| 目标形态 | 步骤 1（按需卸载多余运行时，保留共享 8 项 Addy 技能） | 步骤 2（同步模板/门禁/手册，或顺带升级技能） | 生效动作 |
+| --- | --- | --- | --- |
+| **场景 A：今后只用 Codex（推荐，0 重复省 ~19 MB）** | `npx --yes @opengsd/gsd-core@latest --antigravity --local --uninstall` | 仅同步本地门禁与手册并清旧去重块：`npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install`（顺带升级 Open-GSD 与技能改传 `--tools=codex`） | **重开 Codex 会话** |
+| **场景 B：今后只用 Antigravity** | `npx --yes @opengsd/gsd-core@latest --codex --local --uninstall` | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install`（顺带升级改传 `--tools=antigravity`） | 直接生效 |
+| **场景 C：同仓库双工具并存（Antigravity + Codex）** | 无需卸载 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install`（自动在 `.codex/config.toml` 受管区块屏蔽 `.agents/skills/gsd-*/SKILL.md`；移动路径、换机或切 Git worktree 时重跑刷新绝对路径） | **重开 Codex 会话** |
 
 ### 0.3 新设备或团队新成员克隆已有仓库
 克隆完成后，在项目根目录执行以下两步（每台新设备仅需 1 次）：
@@ -139,13 +112,29 @@ npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex
 
 | 关键节点 | 什么时候必须刹车 | 推荐做法 |
 | --- | --- | --- |
-| **1. 立项确认门** | 首次 `/gsd-new-project` 生成路线图前 | 将执行模式选为 **`interactive`**（不要选 `yolo`），看清分几阶段、每阶段做什么再放行；手里已有大量原始文档（PRD、ADR 等）时，先放入仓库跑 **`/gsd-ingest-docs`** 让 AI 消化建库。 |
-| **2. 讨论代入点** | 跑 `/gsd-discuss-phase N` 觉得对业务不熟、开始机械回“继续” | 立刻刹车——用 `/gsd-settings`（或让 AI 改 `.planning/config.json`）把 `workflow.discuss_mode` 设为 **`assumptions`**（同时确认 `mode` 为 `interactive`），改为 AI 先出完整假设草案 + 演一遍用户剧本，你只做 2–4 次纠偏（也可用 `/gsd-discuss-phase N --assumptions` 仅预览假设）。 |
+| **1. 立项确认门** | 首次 `/gsd-new-project` 生成路线图前 | 首次立项或目标尚未明确时建议先选 **`interactive`** 看清分几阶段、每阶段做什么再放行（熟手或目标明确后可按 [第 3.2 节](#32-核心运行模式对照mode-与-workflowdiscuss_mode) 切 **`yolo`** 避免确认疲劳）；手里已有大量原始文档（PRD、ADR 等）时，先放入仓库跑 **`/gsd-ingest-docs`** 让 AI 消化建库。 |
+| **2. 讨论代入点** | 跑 `/gsd-discuss-phase N` 觉得对业务不熟、开始机械回“继续” | 立刻刹车——用 `/gsd-settings`（或改 `.planning/config.json`）把 `workflow.discuss_mode` 设为 **`assumptions`**，改为 AI 先出完整假设草案 + 演一遍用户剧本，你只做 2–4 次纠偏（也可用 `/gsd-discuss-phase N --assumptions` 仅预览假设）；与 `mode` 的完整搭配见 [第 3.2 节](#32-核心运行模式对照mode-与-workflowdiscuss_mode)。 |
 | **3. 阶段完工验收点** | 看到 `Phase N is complete` 但没亲眼看到成果 | **别直接进下一阶段**：让 AI 给出单行本地演示启动命令和 3 步清单自己上手点一遍，再按需运行 **`/gsd-verify-work N`** 逐条核对并沉淀返工缺口。 |
 | **4. UI 打磨时机** | 验收时觉得页面很丑、想马上调样式 | **无设计稿时**：默认 `standard` 档位隐藏了前端视觉设计阶段，MVP 早期出素颜页面属正常现象，**不建议在 Phase 1 逐像素精修 CSS**（后续阶段加导航/表单会推翻重调）；建议等核心功能页面齐了，按 [第 6 节](#6-按需插拔第三方-skill以补充-ui-设计技能为例) 外挂 UI 技能并用 `/gsd-phase --insert N` 集中打磨一次（偏前端项目也可用 `/gsd-surface` 开启 `ui` 技能簇）。**一开始已有设计稿时则相反**：将轻量规范/原型/切图（单文件 < 5MB）放入 `docs/design/` 并在 `/gsd-discuss-phase 1` 明确引用，从 Phase 1 就直接落齐样式基座与公共组件，不必后期集中返工，也无需再装创意类 UI 技能。 |
 
 - **不必通读上千行 `*-PLAN.md`**：`.planning/` 中的 `*-PLAN.md` 是面向执行 AI 的技术施工单。根目录 `AGENTS.md` 已约定 AI 在立项、讨论与规划收尾时自动输出**一屏人话三段式导览**（全景进度图 + 3–5 步无技术黑话的用户画面剧本 + 你的行动清单）。如偶发未输出或隔天回来忘记进度，直接发一句即可：
   > `用一屏人话导览告诉我：现在到哪一步、这一阶段用户屏幕上会多出什么功能、接下来需要我做哪几件事。`
+
+### 3.2 核心运行模式对照：`mode` 与 `workflow.discuss_mode`
+
+`.planning/config.json` 中这两个名称相似的开关管的是**完全不同的维度**，可随时通过 `/gsd-settings` 或直接编辑配置动态切换，不必整个项目锁死同一套：
+
+| 配置键 | 管什么维度 | 选项 A（默认） | 选项 B | 常见误区与真实风险 |
+| --- | --- | --- | --- | --- |
+| **`mode`** | **全流程审批松紧度**<br>（立项 → 规划 → 执行 → 切阶段时停下来等你点确认的频率） | **`interactive`**<br>路线图、计划启动、阶段切换与里程碑收尾均停下等待确认 | **`yolo`**<br>自动放行常规程序性确认，**仍保留**安全护栏、关键阻塞点、尾段代码评审/校验与 Git/CI 门禁 | **把 `interactive` 当唯一最优解很危险**：目标明确或熟手迭代时，过多低价值弹窗会诱发**确认疲劳**（机械点“继续”导致连关键业务分叉也一起放过）；**误用 `yolo`**：首次立项且范围模糊时，容易没看清路线图就直接锁死。注意 `mode: "yolo"` 不同于 `workflow.auto_advance: true`（后者才会自动跳过人工验收检查点）。 |
+| **`workflow.discuss_mode`** | **仅限讨论阶段谁先出题**<br>（只影响 `/gsd-discuss-phase N`） | **`discuss`**<br>AI 列灰区后逐项发问，由你主导定义规则 | **`assumptions`**<br>AI 先读代码库与文档交出完整假设草案，你只做纠偏 | **`discuss` 坑点**：对领域不熟或面对海量文档时容易答不上来、进不了角色；**`assumptions` 坑点**：若 AI 大方向理解歪了、你又只扫一眼就同意草案，错误假设会一路带进施工。 |
+
+| 你的当前场景 | 推荐组合 | 适用原因（可按阶段随时切换） |
+| --- | --- | --- |
+| **从 0 到 1 做核心新产品**，自己想法清晰、每步要亲自拍板 | `interactive` + `discuss` | 你主导业务细节 + 关键节点强停顿，把控力最高 |
+| **接手海量文档或陌生领域**，需 AI 先帮代入但路线图要亲眼把关 | `interactive` + `assumptions` | 讨论靠草案纠偏降门槛，立项与切换仍留刹车门 |
+| **需求已理清的常规迭代 / 熟手推进 Phase 2+**（不想被琐碎确认打断） | `yolo` + `assumptions` | 讨论只改假设、施工一气呵成，把注意力集中在最后 `/gsd-verify-work` 亲眼验成品（保持 `workflow.auto_advance: false`） |
+| **细节你说了算，但定完规矩后不想被施工过程打扰** | `yolo` + `discuss` | 讨论时你把边界定死，执行期免打扰交付 |
 
 ### 阶段切换与上下文重置
 - **确认 Phase N 亲自验收通过后**（先用完工交付的单行本地演示命令上手体验，或执行 `/gsd-verify-work N` 走完逐条人工验收），再**开启新对话**输入 `/gsd-discuss-phase <N+1>` 进入下一阶段。
