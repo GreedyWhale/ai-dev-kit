@@ -97,7 +97,7 @@ npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex
 
 | 任务类型 | 适用范围 | 入口方式 | 需记忆命令数 |
 | --- | --- | --- | --- |
-| **主线任务（大/中型）** | 新建项目、跨会话功能、多模块改动 | Open-GSD 四步主线循环 | 4 个 GSD 主命令 |
+| **主线任务（大/中型）** | 新建项目、跨会话功能、多模块改动 | Open-GSD 主线循环（4 步核心 + 按需人工验收） | 4 个核心命令（+1 个按需验收） |
 | **常规任务（小型）** | 单次会话可完成（< 2 小时）的缺陷修复或局部修改 | 直接自然语言描述目标与验收条件 | 0 个命令 |
 
 > 命令前缀：**Antigravity** 使用 `/`（如 `/gsd-new-project`）；**Codex** 使用 `$`（如 `$gsd-new-project`）。下文统一以 `/` 表示。
@@ -109,9 +109,9 @@ npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex
 ```text
 [项目接入，仅 1 次]                                 [每个 Phase 按顺序循环]
 新项目: /gsd-new-project  ─┐
-                           ├──▶  /gsd-discuss-phase N  ──▶  /gsd-plan-phase N  ──▶  /gsd-execute-phase N
-老项目: /gsd-onboard      ─┘                                                                 │
-                                                                       自动按需介入 8 项 agent-skills + 尾段独立评审与验证
+                           ├──▶  /gsd-discuss-phase N  ──▶  /gsd-plan-phase N  ──▶  /gsd-execute-phase N  ──▶  [推荐] /gsd-verify-work N
+老项目: /gsd-onboard      ─┘                                                                 │                          │
+                                                                       自动按需介入 8 项技能 + 尾段自动评审/校验     你亲眼上手验收（不满意自动记缺口返工）
 ```
 
 | 阶段 | 用户输入命令 | 用户动作 | 系统行为与产物 |
@@ -119,7 +119,8 @@ npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex
 | **1. 立项 / 接入** | 新项目：`/gsd-new-project`<br>已有代码老项目：`/gsd-onboard` | 描述产品目标（老项目会先扫描现有代码库与文档），确认范围与偏好 | 在 `.planning/` 生成项目定义、代码库测绘（老项目）、配置与分阶段路线图（Phase 1..N） |
 | **2. 需求对齐** | `/gsd-discuss-phase 1` | 逐项确认该阶段的实现细节与边界 | 将编号决策持久化到阶段上下文文件 |
 | **3. 调研与规划** | `/gsd-plan-phase 1` | 审阅拆解后的任务计划 | 检索现有代码库与外部官方文档（`source-driven-development`），拆解为带依赖波次的原子计划 |
-| **4. 实施与验收** | `/gsd-execute-phase 1` | 验收最终运行结果 | 按波次在独立子上下文实现与验证（按需介入 `incremental-implementation`、`test-driven-development`、`debugging-and-error-recovery`、`security-and-hardening`、`code-simplification`、`documentation-and-adrs`），并在阶段尾段自动运行 `gsd-code-review`（结合 `code-review-and-quality`）与 `gsd-verifier` |
+| **4. 实施与自动校验** | `/gsd-execute-phase 1` | 等待按波次实施并获取本地自检入口 | 按波次在独立子上下文实现与验证（按需介入 8 项工程技能），尾段自动运行 `gsd-code-review` 与 `gsd-verifier`；含可见界面/CLI/接口时，交付单行本地演示启动命令与 3 步手工自检清单 |
+| **5. 人工亲眼验收（推荐，按需）** | `/gsd-verify-work 1` | 按提示亲自上手核对实际运行效果，反馈“正常”或指出问题 | 逐条引导用户验收并将结果持久化到 `UAT.md`；发现不满意项自动沉淀为缺口，可直接衔接规划修复，确认过关后再进下一阶段 |
 
 ### 防迷路指南：进入角色与“一屏人话导览”
 - **立项与讨论推荐配置（避免被节奏推着走）**：
@@ -130,7 +131,7 @@ npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex
   > `用一屏人话导览告诉我：现在到哪一步、这一阶段用户屏幕上会多出什么功能、接下来需要我做哪几件事。`
 
 ### 阶段切换与上下文重置
-- 完成 Phase N 后，**直接开启新对话**，输入 `/gsd-discuss-phase <N+1>` 进入下一阶段。
+- **确认 Phase N 亲自验收通过后**（先用完工交付的单行本地演示命令上手体验，或执行 `/gsd-verify-work N` 走完逐条人工验收），再**开启新对话**输入 `/gsd-discuss-phase <N+1>` 进入下一阶段。
 - 如需中断后恢复或查看当前进度，可在新对话执行 `/gsd-progress` 或 `/gsd-resume-work`（`standard` 档位已内置）。
 
 ---
