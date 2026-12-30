@@ -583,6 +583,35 @@ test("verify execution: hard timeout process-tree kill, exit code propagation, C
   const isoRes = tryCommit(repo, "delete last test");
   assert.equal(isoRes.status, 0);
   assert.match(isoRes.stdout + isoRes.stderr, /Notice: deleted test file/);
+
+  // Django layout: isolated deletion of register/tests.py -> exits 0 with Notice
+  fs.mkdirSync(path.join(repo, "register"), { recursive: true });
+  fs.writeFileSync(path.join(repo, "register/tests.py"), "def test_ok(): pass\n");
+  run("git", ["add", "register/tests.py"], repo);
+  assert.equal(tryCommit(repo, "add django tests.py").status, 0);
+  run("git", ["rm", "register/tests.py"], repo);
+  const djangoDelRes = tryCommit(repo, "delete django tests.py");
+  assert.equal(djangoDelRes.status, 0);
+  assert.match(djangoDelRes.stdout + djangoDelRes.stderr, /Notice: deleted test file/);
+
+  // CR-05: anti-weakening diagnostic must NEVER echo raw staged line content (prevents secret leakage)
+  const syntheticSecret = "ghp_1234567890abcdef1234567890abcdef1234";
+  fs.mkdirSync(path.join(repo, "src"), { recursive: true });
+  fs.writeFileSync(
+    path.join(repo, "src/leak.js"),
+    `const token = "${syntheticSecret}"; // eslint-disable-next-line\n`,
+  );
+  run("git", ["add", "src/leak.js"], repo);
+  const leakRes = tryCommit(repo, "secret plus suppression on same line");
+  assert.notEqual(leakRes.status, 0);
+  assert.match(leakRes.stderr, /secret-guard/);
+  assert.match(leakRes.stderr, /anti-weakening-guard/);
+  assert.equal(
+    (leakRes.stdout + leakRes.stderr).includes(syntheticSecret),
+    false,
+    "pre-commit diagnostics must never print raw staged line content",
+  );
+  resetHardHead(repo);
 });
 
 test("REAL BARE-REMOTE PRE-PUSH: blocks pushing non-HEAD branch, blocks dirty working-tree fix, allows clean passing push and branch deletion", (t) => {
@@ -637,9 +666,20 @@ test("REAL BARE-REMOTE PRE-PUSH: blocks pushing non-HEAD branch, blocks dirty wo
   assert.notEqual(pushRes.status, 0, "pushing non-HEAD broken branch from docs branch must be blocked");
   assert.match(pushRes.stderr, /do not match current HEAD/);
 
-  // 4. Push clean `docs` branch -> SUCCEEDS, then remote branch deletion `:docs` -> SUCCEEDS
+  // 4. Push clean `docs` branch -> SUCCEEDS, annotated tag on HEAD -> SUCCEEDS,
+  //    annotated tag on non-HEAD `broken` -> BLOCKED, remote branch deletion `:docs` -> SUCCEEDS
   pushRes = run("git", ["push", "origin", "docs"], repo);
   assert.equal(pushRes.status, 0, pushRes.stdout + pushRes.stderr);
+
+  run("git", ["tag", "-a", "v1.0.0", "-m", "release v1.0.0"], repo);
+  pushRes = run("git", ["push", "origin", "v1.0.0"], repo);
+  assert.equal(pushRes.status, 0, pushRes.stdout + pushRes.stderr);
+
+  run("git", ["tag", "-a", "v0.0.1-broken", "-m", "tag on non-HEAD broken commit", "broken"], repo);
+  pushRes = run("git", ["push", "origin", "v0.0.1-broken"], repo);
+  assert.notEqual(pushRes.status, 0, "annotated tag targeting non-HEAD commit must be blocked");
+  assert.match(pushRes.stderr, /do not match current HEAD/);
+
   pushRes = run("git", ["push", "origin", ":docs"], repo);
   assert.equal(pushRes.status, 0, pushRes.stdout + pushRes.stderr);
 });

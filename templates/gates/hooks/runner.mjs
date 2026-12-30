@@ -362,12 +362,15 @@ function isTestFile(filePath) {
   const normalized = filePath.replace(/\\/g, "/");
   if (/(^|\/)(?:tests?|__tests__|spec)(\/|$)/i.test(normalized)) return true;
   const base = path.basename(normalized);
-  return /(?:\.(?:test|spec)\.[^.]+|_test\.[^.]+|^test_[^/]+\.[^.]+)$/i.test(base);
+  return /(?:\.(?:test|spec)\.[^.]+|_test\.[^.]+|^test_[^/]+\.[^.]+|^tests\.py)$/i.test(base);
 }
 
-function hasTrackedSourceFiles(repoRoot, nonSourceExtensions = NON_SOURCE_EXTENSIONS) {
-  const tracked = git(["ls-files", "-z"], repoRoot).stdout.split("\0").filter(Boolean);
-  return tracked.some((f) => isProjectSourceFile(f, nonSourceExtensions));
+function listTrackedFiles(repoRoot) {
+  const result = git(["ls-files", "-z"], repoRoot);
+  if (result.status !== 0) {
+    throw new Error(`Cannot list tracked files (Git exit ${result.status}).`);
+  }
+  return result.stdout.split("\0").filter(Boolean);
 }
 
 function isSecretScanTarget(filePath) {
@@ -608,7 +611,7 @@ function scanAddedLines(addedLines, allowMarker, failures) {
         if (pat.regex.test(content)) {
           failures.push({
             gate: "anti-weakening-guard",
-            message: `Detected "${pat.name}" added in ${file}: "${content.trim().slice(0, 100)}". Fix the underlying issue instead of silencing checks/skipping tests (or document a justified exception with "${allowMarker} <reason>").`,
+            message: `Detected "${pat.name}" added in ${file}. Fix the underlying issue instead of silencing checks/skipping tests (or document a justified exception with "${allowMarker} <reason>").`,
           });
           break;
         }
@@ -621,9 +624,12 @@ function checkPreCommit(repoRoot, config) {
   const startedAt = Date.now();
   // Parse full staged status set (A/C/D/M/R/T) with NUL separation so renames and typechanges
   // can never bypass gate integrity, doc-sprawl, secret, or anti-weakening checks.
-  const statusEntries = parseStagedNameStatusZ(
-    git(["diff", "--cached", "--name-status", "-z", "-M", "--no-ext-diff"], repoRoot).stdout,
-  );
+  const staged = git(["diff", "--cached", "--name-status", "-z", "-M", "--no-ext-diff"], repoRoot);
+  if (staged.status !== 0) {
+    console.error(`[ai-dev-kit:pre-commit] ✗ Cannot read staged changes (Git exit ${staged.status}).`);
+    return 1;
+  }
+  const statusEntries = parseStagedNameStatusZ(staged.stdout);
 
   if (statusEntries.length === 0) {
     console.log("[ai-dev-kit:pre-commit] OK — no staged changes.");
@@ -852,7 +858,14 @@ function runVerifyCommand(repoRoot, config, modeLabel) {
   const command = config.verify.command?.trim();
   const nonSourceExtensions = getNonSourceExtensions(config);
   if (!command) {
-    if (hasTrackedSourceFiles(repoRoot, nonSourceExtensions)) {
+    let tracked;
+    try {
+      tracked = listTrackedFiles(repoRoot);
+    } catch (err) {
+      console.error(`[ai-dev-kit:${modeLabel}] ✗ ${err.message}`);
+      return Promise.resolve(1);
+    }
+    if (tracked.some((file) => isProjectSourceFile(file, nonSourceExtensions))) {
       console.error(
         `\n[ai-dev-kit:${modeLabel}] ✗ BLOCKED: repository contains tracked project files outside docs/metadata, but verify.command in .ai-dev-kit/gates.json is empty.`,
       );
@@ -929,7 +942,13 @@ function runVerifyCommand(repoRoot, config, modeLabel) {
 
 async function checkCi(repoRoot, config) {
   console.log("[ai-dev-kit:ci] ▶ Running repository hygiene baseline...");
-  const tracked = git(["ls-files", "-z"], repoRoot).stdout.split("\0").filter(Boolean);
+  let tracked;
+  try {
+    tracked = listTrackedFiles(repoRoot);
+  } catch (err) {
+    console.error(`[ai-dev-kit:ci] ✗ ${err.message}`);
+    return 1;
+  }
   const trackedSet = new Set(tracked);
   const failures = [];
 
@@ -1009,8 +1028,19 @@ function checkPrePushContext(repoRoot) {
     }
 
     const headRes = git(["rev-parse", "HEAD"], repoRoot);
-    const headOid = headRes.status === 0 ? headRes.stdout.trim() : "";
-    const mismatched = pushedCommits.filter((c) => c.localOid !== headOid);
+    if (headRes.status !== 0 || !headRes.stdout.trim()) {
+      console.error(`[ai-dev-kit:pre-push] ✗ Cannot resolve HEAD (Git exit ${headRes.status}).`);
+      return { skip: false, status: 1 };
+    }
+    const headOid = headRes.stdout.trim();
+    const mismatched = pushedCommits.filter(({ localOid }) => {
+      if (localOid === headOid) return false;
+      const commit = git(
+        ["rev-parse", "--verify", "--end-of-options", `${localOid}^{commit}`],
+        repoRoot,
+      );
+      return commit.status !== 0 || commit.stdout.trim() !== headOid;
+    });
     if (mismatched.length > 0) {
       console.error(
         `\n[ai-dev-kit:pre-push] ✗ BLOCKED: pushing commit(s) that do not match current HEAD (${headOid.slice(0, 8)}):`,
@@ -1026,8 +1056,12 @@ function checkPrePushContext(repoRoot) {
   }
 
   // Reject dirty working tree / index so uncommitted local fixes cannot mask broken committed code.
-  const dirty = git(["status", "--porcelain", "-z"], repoRoot).stdout;
-  if (dirty.length > 0) {
+  const worktree = git(["status", "--porcelain", "-z"], repoRoot);
+  if (worktree.status !== 0) {
+    console.error(`[ai-dev-kit:pre-push] ✗ Cannot inspect working tree (Git exit ${worktree.status}).`);
+    return { skip: false, status: 1 };
+  }
+  if (worktree.stdout.length > 0) {
     console.error(
       "\n[ai-dev-kit:pre-push] ✗ BLOCKED: working tree or staging index has uncommitted changes.",
     );
