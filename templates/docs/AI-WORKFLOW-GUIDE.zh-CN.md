@@ -17,8 +17,11 @@
    ```
    - 若本机未配置 GitHub SSH Key（公开仓库），改用归档包命令：`npx --yes --allow-remote=root https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz`。
    - 若本机为旧版 npm（< 11.10），去掉 `--allow-git=root` 直接执行 `npx --yes github:GreedyWhale/ai-dev-kit`。
-   - 默认适配 **Antigravity + Codex**；如需扩展至 Claude Code 或 Cursor，追加参数：`--tools=antigravity,codex,claude,cursor`。
-   - 后续升级规则、门禁或技能时，重跑同一命令即可（保留存量项目自定义配置）。
+   - **主动激活目标工具（仅正式支持并实测验证 Antigravity 与 Codex）**：交互终端下省略 `--tools` 会弹出一步菜单供选择当前项目使用的工具（推荐单工具激活，如仅选 **Antigravity** 或仅选 **Codex**，避免重复技能与约 19 MB 冗余引擎）；也可直接传 `--tools=codex` 或 `--tools=antigravity`。
+   - **同仓库混用 Antigravity + Codex**：若显式选择双工具并存（`--tools=antigravity,codex`），安装器会自动在 `.codex/config.toml` 受管区块中屏蔽 `.agents/skills/gsd-*/SKILL.md`，避免 Codex 列出两份 `$gsd-*`。因 Codex 要求该配置使用本机绝对路径，仓库移动、换机或切换 Git worktree 后执行一次 `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install` 即可自动刷新。
+   - **后续升级或切换工具**：
+     - 升级当前已激活工具与门禁：重跑对应 `--tools=<当前工具>` 命令即可（保留存量项目自定义配置）。
+     - 卸载不再使用的某一套 Open-GSD（不伤 Addy 8 项技能）：运行 Open-GSD 原生卸载命令，例如卸载 Antigravity 版：`npx --yes @opengsd/gsd-core@latest --antigravity --local --uninstall`（卸载 Codex 版则把 `--antigravity` 换为 `--codex`），随后重跑 `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install` 自动清理旧去重区块。
 2. **检查终端输出**：
    - 输出 `✓ ai-dev-kit 初始化完成` → 安装成功，直接进入第 1 节。
    - **仅当**终端输出 `⚠` 并提示生成 `.agents/ai-dev-kit-repair.md`（上游个别技能改名或拉取失败）→ 在 AI 对话中发送终端给出的修复指令：
@@ -118,12 +121,12 @@
    ```bash
    npx --yes skills add <owner>/<repo> --list
    ```
-2. **只安装所需的单个技能到当前项目**（`-p` 表示项目级本地安装，`-a` 与本项目使用的工具保持一致）：
+2. **只安装所需的单个技能到当前项目**（`-p` 表示项目级本地安装，`-a` 与本项目当前激活的工具保持一致）：
    ```bash
-   npx --yes skills add <owner>/<repo> -p -y -a antigravity codex -s <skill-name>
+   npx --yes skills add <owner>/<repo> -p -y -a codex -s <skill-name>
    ```
-   - 若同时使用 Claude Code 或 Cursor，可在 `-a` 后追加 `claude-code cursor`。
-   - 若为团队自研单文件技能，直接将目录放到 `.agents/skills/<skill-name>/SKILL.md`（使用 Codex / Claude / Cursor 时同步放置或软链至对应 `.codex/skills/` 等目录）即可。
+   - 如激活的是 Antigravity，将 `-a` 参数替换为 `antigravity`；双工具并存时可同时列出 `-a antigravity codex`。
+   - 若为团队自研单文件技能，直接放到 `.agents/skills/<skill-name>/SKILL.md` 即可（Antigravity 与 Codex 均原生扫描 `.agents/skills/`，无需向 `.codex/skills/` 重复复制）。
 
 ### 6.3 在工作流中生效与提高触发稳定性
 - **默认自动生效（零配置）**：安装完成后，Open-GSD 与 AI 助手会自动发现新技能。后续进入 UI 相关阶段执行 `/gsd-plan-phase N`、`/gsd-execute-phase N` 或直接对话修改页面时，AI 会按技能描述自动加载。
@@ -152,12 +155,43 @@ npx --yes skills remove <skill-name> -a '*' -y
 
 ---
 
-## 7. 完整指令与技能清单实时查询入口
+## 7. 非 Skill 命令速查表与实时查询入口
+
+### 7.1 全部非 Skill 终端命令速查表
+
+下表列出除 Open-GSD / 第三方 Skill 自带命令外的所有终端命令，均可在项目根目录直接复制执行。其中 **Git 门禁类命令平时随 `git commit` / `git push` 自动触发，无需人工记忆或手敲**，仅在预检或排错时按需使用：
+
+> **命令源替换说明**：无 GitHub SSH Key 的公开环境，将下表中 `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit` 替换为 `npx --yes --allow-remote=root https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz`；旧版 npm（< 11.10）去掉 `--allow-git=root` 即可。
+
+| 分类 | 什么时候用（真实触发场景） | 日常需手敲？ | 完整可执行命令 |
+| --- | --- | --- | --- |
+| **初始化与激活** | **新建项目或老项目首次接入**，不想记工具参数，希望按菜单一步选定 | 仅首次 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit` |
+| **初始化与激活** | 明确只用 Codex，进行**首次安装**或**升级到最新版** Open-GSD / 技能 / 门禁 | 首次 / 升级时 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex` |
+| **初始化与激活** | 明确只用 Antigravity，进行**首次安装**或**升级到最新版** | 首次 / 升级时 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=antigravity` |
+| **初始化与激活** | 确需在**同一仓库交替使用** Antigravity 与 Codex（自动写入 `.codex/config.toml` 去重） | 仅双工具项目 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=antigravity,codex` |
+| **初始化与激活** | 只想更新本地门禁/手册，或**移动了仓库目录、换机、切换 Git worktree、卸载完旧工具**后刷新/清理去重块（不重拉远程包） | 仅环境变动时 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install` |
+| **初始化与激活** | 在重要存量仓库正式接入前，**先预览会改哪些文件**确认无风险 | 按需 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex --dry-run` |
+| **初始化与激活** | 项目**不使用 GitHub Actions**（如用 GitLab CI 或纯本地开发），不想生成 `.github/workflows/ci.yml` | 按需 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex --no-ci` |
+| **初始化与激活** | 终端当前不在目标仓库内，想从外部路径给指定目录初始化 | 按需 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex --target=<目录路径>` |
+| **初始化与激活** | 忘记某个 CLI 参数拼写或说明 | 按需 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --help` |
+| **运行时卸载** | 装错了工具、双装后想退回单用 Codex，或从 Antigravity 切换走时（仅清 GSD，保留 Addy 技能） | 仅切换工具时 | `npx --yes @opengsd/gsd-core@latest --antigravity --local --uninstall` |
+| **运行时卸载** | 装错了工具、双装后想退回单用 Antigravity，或从 Codex 切换走时（仅清 GSD，保留 Addy 技能） | 仅切换工具时 | `npx --yes @opengsd/gsd-core@latest --codex --local --uninstall` |
+| **技能管理** | 想确认当前仓库实际装了哪些技能，或排查是否残留旧版技能 | 按需 | `npx --yes skills list` |
+| **技能管理** | 找到一个第三方技能仓库，安装前先查看里面提供哪些技能名 | 仅外挂技能前 | `npx --yes skills add <owner>/<repo> --list` |
+| **技能管理** | 某细分领域产出不满意（如 UI 风格、特定框架），按需外挂单个技能（按需改 `-a` 为 `codex` / `antigravity`） | 仅外挂技能时 | `npx --yes skills add <owner>/<repo> -p -y -a codex -s <skill-name>` |
+| **技能管理** | 外挂技能不好用想拔掉，或升级时终端提示有旧版残留技能需手动清理 | 仅卸载清理时 | `npx --yes skills remove <skill-name> -a '*' -y` |
+| **门禁与钩子** | **换了新电脑或团队新成员 `git clone` 已有仓库后**（Git 不会自动继承钩子路径，克隆后敲 1 次即可激活；本机刚初始化过则不用敲） | 每台新设备 1 次 | `git config --local core.hooksPath .ai-dev-kit/hooks` |
+| **门禁与钩子** | 改完代码准备提交前，**主动跑一遍项目配置好的测试与静态检查**（带硬超时防卡死；AI 完工前通常会自动跑，你也可随时自检） | 按需自检 | `node .ai-dev-kit/hooks/runner.mjs verify` |
+| **门禁与钩子** | 刚 `git add` 完文件、**不想真的提交但想先看会不会被门禁拦下**，或排查“刚才 `git commit` 为什么失败” | 平时自动，仅预检/排错 | `node .ai-dev-kit/hooks/runner.mjs pre-commit` |
+| **门禁与钩子** | **不想真的推到远端但想提前验证当前分支能否过关**，或排查“刚才 `git push` 为什么被拦” | 平时自动，仅预检/排错 | `node .ai-dev-kit/hooks/runner.mjs pre-push` |
+| **门禁与钩子** | **远端 GitHub Actions CI 失败了想在本机原样复现**，或提 PR 前想提前把云端完整检查（含门禁文件完整性）在本地过一遍 | 仅排查 CI / 提 PR 前 | `node .ai-dev-kit/hooks/runner.mjs ci` |
+
+### 7.2 Skill 命令与配置实时查询入口
 
 | 查询对象 | 实时查询方式 | 本地文件位置 |
 | --- | --- | --- |
 | **Open-GSD 全部命令与参数** | 在 AI 对话中执行 `/gsd-help`（Codex 用 `$gsd-help`） | `.agents/skills/gsd-*/SKILL.md`（或 `.codex/skills/`） |
-| **本项目已安装的全部技能** | 在终端执行 `npx skills list` | `.agents/skills/` 与 `skills-lock.json` |
+| **本项目已安装的全部技能** | 在终端执行 `npx --yes skills list` | `.agents/skills/` 与 `skills-lock.json` |
 | **质量门禁子命令与配置** | 在终端执行 `node .ai-dev-kit/hooks/runner.mjs`（支持 `pre-commit` / `pre-push` / `verify` / `ci`） | `.ai-dev-kit/gates.json` |
 
 ---

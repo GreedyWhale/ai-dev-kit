@@ -1,12 +1,10 @@
 {
   "schemaVersion": 1,
   "kitName": "ai-dev-kit",
-  "defaultTools": ["antigravity", "codex"],
+  "defaultTools": ["antigravity"],
   "supportedTools": {
-    "antigravity": { "gsdFlag": "--antigravity", "skillsAgent": "antigravity", "skillDir": ".agents/skills" },
-    "codex": { "gsdFlag": "--codex", "skillsAgent": "codex", "skillDir": ".codex/skills" },
-    "claude": { "gsdFlag": "--claude", "skillsAgent": "claude-code", "skillDir": ".claude/skills" },
-    "cursor": { "gsdFlag": "--cursor", "skillsAgent": "cursor", "skillDir": ".cursor/skills" }
+    "antigravity": { "label": "Antigravity", "gsdFlag": "--antigravity", "gsdDir": ".agents", "skillsAgent": "antigravity", "skillDir": ".agents/skills" },
+    "codex": { "label": "Codex", "gsdFlag": "--codex", "gsdDir": ".codex", "skillsAgent": "codex", "skillDir": ".codex/skills" }
   },
   "gsd": {
     "package": "@opengsd/gsd-core@latest",

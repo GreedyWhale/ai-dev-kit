@@ -2,6 +2,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import readline from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -12,6 +13,8 @@ const MANAGED_START = "<!-- ai-dev-kit:start -->";
 const MANAGED_END = "<!-- ai-dev-kit:end -->";
 const GITIGNORE_START = "# ai-dev-kit:gitignore:start";
 const GITIGNORE_END = "# ai-dev-kit:gitignore:end";
+const CODEX_DEDUP_START = "# ai-dev-kit:codex-dedup:start";
+const CODEX_DEDUP_END = "# ai-dev-kit:codex-dedup:end";
 const ANSI_RE = /\x1B\[[0-9;?]*[ -/]*[@-~]/g;
 
 function stripAnsi(str) {
@@ -40,13 +43,14 @@ ai-dev-kit — 跨工具 AI 研发工作流与质量门禁初始化工具（含�
   npx --yes github:GreedyWhale/ai-dev-kit [options]
 
 选项 (Options):
-  --tools=<list>     指定适配的 AI 工具，逗号分隔（默认: ${manifest.defaultTools.join(",")}）
-                     可选值: ${toolList}
+  --tools=<list>     显式指定要激活的 AI 工具，逗号分隔（推荐单工具激活，如 --tools=codex 或 --tools=antigravity）
+                     交互终端省略此参数时将弹出一步菜单供选择；非交互终端（不含 --skip-install）需显式传入
+                     可选值: ${toolList}（双装 antigravity,codex 时自动写入 .codex/config.toml 去重）
   --target=<dir>     目标项目目录（默认: 当前工作目录）
   --check-upstream   维护者巡检模式：核对所有上游仓库技能是否改名/下架/上新，不修改任何文件
   --manifest=<path>  指定自定义 kit-manifest.json（用于测试或定制变体）
   --dry-run          仅预览操作，不修改任何文件
-  --skip-install     跳过远程拉取，仅写入/升级本地模板与硬门禁
+  --skip-install     跳过远程拉取，仅写入/升级本地模板、门禁与 Codex 去重配置
   --no-ci            不生成 .github/workflows/ci.yml 模板
   -h, --help         显示本帮助信息
 `);
@@ -54,7 +58,8 @@ ai-dev-kit — 跨工具 AI 研发工作流与质量门禁初始化工具（含�
 
 function parseArgs(argv, manifest) {
   const opts = {
-    tools: [...manifest.defaultTools],
+    tools: null,
+    toolsExplicit: false,
     target: process.cwd(),
     dryRun: false,
     skipInstall: false,
@@ -94,6 +99,7 @@ function parseArgs(argv, manifest) {
         }
       }
       opts.tools = [...new Set(parsed)];
+      opts.toolsExplicit = true;
     } else if (arg.startsWith("--target=")) {
       opts.target = path.resolve(arg.slice("--target=".length).trim());
     } else {
@@ -101,6 +107,195 @@ function parseArgs(argv, manifest) {
     }
   }
   return opts;
+}
+
+function detectInstalledGsdTools(targetDir, manifest) {
+  const installed = new Set();
+  if (!fs.existsSync(targetDir)) return installed;
+  for (const [toolKey, cfg] of Object.entries(manifest.supportedTools || {})) {
+    const gsdDir = cfg.gsdDir;
+    if (!gsdDir) continue;
+    if (fs.existsSync(path.join(targetDir, gsdDir, "gsd-core"))) {
+      installed.add(toolKey);
+    }
+  }
+  return installed;
+}
+
+async function resolveSelectedTools(opts, manifest) {
+  if (opts.toolsExplicit && Array.isArray(opts.tools) && opts.tools.length > 0) {
+    return opts.tools;
+  }
+  if (opts.skipInstall) {
+    return [];
+  }
+
+  const isInteractive =
+    (process.stdin.isTTY && process.stdout.isTTY) ||
+    process.env.AI_DEV_KIT_INTERACTIVE_TEST === "1";
+
+  if (!isInteractive) {
+    const toolKeys = Object.keys(manifest.supportedTools || {});
+    throw new Error(
+      `非交互终端下请通过 --tools=<tool> 显式指定要激活的 AI 工具（可选值: ${toolKeys.join(", ")}）。` +
+        `\n示例：单工具激活 --tools=codex 或 --tools=antigravity；同仓库双工具混用 --tools=antigravity,codex。`,
+    );
+  }
+
+  const installed = detectInstalledGsdTools(opts.target, manifest);
+  const supported = manifest.supportedTools || {};
+  const menuItems = [];
+  for (const [key, cfg] of Object.entries(supported)) {
+    const label = cfg.label || key;
+    const tag = installed.has(key) ? " [已检测到现有安装]" : "";
+    const rec = key === "antigravity" || key === "codex" ? "（推荐单工具激活）" : "";
+    menuItems.push({
+      tools: [key],
+      display: `${label}${rec}${tag}`,
+    });
+  }
+  if (supported.antigravity && supported.codex) {
+    menuItems.push({
+      tools: ["antigravity", "codex"],
+      display: "Antigravity + Codex（同仓库混用，将自动写入 .codex/config.toml 去重）",
+    });
+  }
+
+  console.log("\n请选择当前项目要激活的 AI 工具（输入编号，回车默认 1）：");
+  menuItems.forEach((item, idx) => {
+    console.log(`  ${idx + 1}) ${item.display}`);
+  });
+
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  try {
+    const answer = (await rl.question(`请输入编号 [1-${menuItems.length}] (默认 1): `)).trim();
+    if (answer === "") {
+      return menuItems[0].tools;
+    }
+    const index = Number.parseInt(answer, 10);
+    if (!Number.isInteger(index) || String(index) !== answer || index < 1 || index > menuItems.length) {
+      throw new Error(`无效选项 "${answer}"，请输入 1 到 ${menuItems.length} 之间的整数编号。`);
+    }
+    return menuItems[index - 1].tools;
+  } finally {
+    rl.close();
+  }
+}
+
+function listGsdSkillMdPaths(targetDir, relSkillsDir) {
+  const skillsRoot = path.join(targetDir, relSkillsDir);
+  if (!fs.existsSync(skillsRoot)) return [];
+  const repoReal = fs.realpathSync(targetDir);
+  const results = [];
+  let entries;
+  try {
+    entries = fs.readdirSync(skillsRoot, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  for (const entry of entries) {
+    if (!entry.name.startsWith("gsd-")) continue;
+    if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
+    const skillMd = path.join(skillsRoot, entry.name, "SKILL.md");
+    if (!fs.existsSync(skillMd)) continue;
+    try {
+      const realSkillMd = fs.realpathSync(skillMd);
+      if (isStrictlyInside(repoReal, realSkillMd)) {
+        results.push(realSkillMd);
+      }
+    } catch {
+      // Ignore broken links
+    }
+  }
+  results.sort();
+  return results;
+}
+
+function stripManagedBlock(content, startMarker, endMarker) {
+  const startIdx = content.indexOf(startMarker);
+  const endIdx = content.indexOf(endMarker);
+  if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
+    return { changed: false, content };
+  }
+  const before = content.slice(0, startIdx).replace(/\n+$/, "");
+  const after = content.slice(endIdx + endMarker.length).replace(/^\n+/, "");
+  let combined = "";
+  if (before && after) {
+    combined = `${before}\n\n${after}\n`;
+  } else if (before) {
+    combined = `${before}\n`;
+  } else if (after) {
+    combined = `${after}\n`;
+  }
+  return { changed: true, content: combined };
+}
+
+function syncCodexSkillDedup(targetDir, dryRun) {
+  if (!fs.existsSync(targetDir)) return { mode: "noop", count: 0 };
+
+  const codexDir = path.join(targetDir, ".codex");
+  const configTomlPath = path.join(codexDir, "config.toml");
+  const agentGsdSkillMds = listGsdSkillMdPaths(targetDir, path.join(".agents", "skills"));
+  const codexGsdSkillMds = listGsdSkillMdPaths(targetDir, path.join(".codex", "skills"));
+
+  // Both Antigravity (.agents/skills/gsd-*) and Codex (.codex/skills/gsd-*) exist -> write/update dedup block
+  if (agentGsdSkillMds.length > 0 && codexGsdSkillMds.length > 0) {
+    const lines = [
+      "# 避免同时安装 Antigravity 与 Codex 时，Codex 重复列出 .agents/skills/gsd-*。",
+      "# 注：Codex 要求 [[skills.config]].path 为本机绝对路径；仓库移动、换机或切换 worktree 后重跑以下命令刷新：",
+      "#   npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install",
+    ];
+    for (const absPath of agentGsdSkillMds) {
+      lines.push("[[skills.config]]");
+      lines.push(`path = ${JSON.stringify(absPath)}`);
+      lines.push("enabled = false");
+    }
+    const blockBody = lines.join("\n");
+    upsertHashManagedFile(
+      targetDir,
+      configTomlPath,
+      blockBody,
+      CODEX_DEDUP_START,
+      CODEX_DEDUP_END,
+      dryRun,
+    );
+    console.log(
+      `  ✓ 已在 .codex/config.toml 同步 Codex 去重规则（屏蔽 ${agentGsdSkillMds.length} 项 .agents/skills/gsd-*）`,
+    );
+    return { mode: "deduped", count: agentGsdSkillMds.length };
+  }
+
+  // No longer dual-installed -> remove obsolete managed dedup block if present
+  if (pathExistsIncludingSymlink(configTomlPath)) {
+    const stat = fs.lstatSync(configTomlPath);
+    if (stat.isSymbolicLink()) {
+      // Only block if it actually contains our managed marker (avoid breaking unrelated symlinked configs)
+      let raw = "";
+      try {
+        raw = fs.readFileSync(configTomlPath, "utf8");
+      } catch {
+        return { mode: "noop", count: 0 };
+      }
+      if (raw.includes(CODEX_DEDUP_START) && raw.includes(CODEX_DEDUP_END)) {
+        assertSafeWriteTarget(targetDir, configTomlPath);
+      }
+      return { mode: "noop", count: 0 };
+    }
+    const existing = fs.readFileSync(configTomlPath, "utf8");
+    const stripped = stripManagedBlock(existing, CODEX_DEDUP_START, CODEX_DEDUP_END);
+    if (stripped.changed) {
+      console.log("\n✓ 检测到当前已无双装冲突，自动清理 .codex/config.toml 中的去重区块");
+      if (!dryRun) {
+        safeWriteFile(targetDir, configTomlPath, stripped.content);
+      }
+      return { mode: "cleaned", count: 0 };
+    }
+  }
+
+  return { mode: "noop", count: 0 };
 }
 
 function runCmd(cmd, args, cwd, dryRun, label, { capture = false, allowFail = false } = {}) {
@@ -279,27 +474,6 @@ function upsertManagedFile(targetDir, filePath, managedContent, dryRun) {
     safeWriteFile(targetDir, filePath, merged);
   }
   return "appended";
-}
-
-function ensureClaudeShim(targetDir, dryRun) {
-  const claudeMdPath = path.join(targetDir, "CLAUDE.md");
-  if (pathExistsIncludingSymlink(claudeMdPath)) {
-    if (!dryRun) assertSafeWriteTarget(targetDir, claudeMdPath);
-    const existing = fs.readFileSync(claudeMdPath, "utf8");
-    if (existing.includes("@AGENTS.md")) {
-      console.log("\n✓ 已有 CLAUDE.md 已引用 @AGENTS.md，无需改动。");
-      return;
-    }
-    console.log("\n✓ 在已有 CLAUDE.md 顶部追加 @AGENTS.md 引用（原内容完整保留）");
-    if (!dryRun) {
-      safeWriteFile(targetDir, claudeMdPath, `@AGENTS.md\n\n${existing}`);
-    }
-    return;
-  }
-  console.log("\n✓ 创建 CLAUDE.md（指向 @AGENTS.md）");
-  if (!dryRun) {
-    safeWriteFile(targetDir, claudeMdPath, "@AGENTS.md\n");
-  }
 }
 
 function upsertHashManagedFile(targetDir, filePath, managedContent, startMarker, endMarker, dryRun) {
@@ -617,7 +791,7 @@ function runCheckUpstream(manifest) {
   process.exit(0);
 }
 
-function main() {
+async function main() {
   const preManifestArg = process.argv
     .slice(2)
     .find((a) => a.startsWith("--manifest="));
@@ -652,6 +826,13 @@ function main() {
     return;
   }
 
+  try {
+    opts.tools = await resolveSelectedTools(opts, manifest);
+  } catch (err) {
+    console.error(`工具激活配置错误: ${err.message}`);
+    process.exit(1);
+  }
+
   if (!fs.existsSync(opts.target)) {
     console.log(`目标目录不存在，正在创建: ${opts.target}`);
     if (!opts.dryRun) {
@@ -662,7 +843,9 @@ function main() {
   console.log("========================================");
   console.log("  ai-dev-kit 初始化开始");
   console.log(`  目标项目: ${opts.target}`);
-  console.log(`  适配工具: ${opts.tools.join(", ")}`);
+  console.log(
+    `  激活工具: ${opts.tools.length > 0 ? opts.tools.join(", ") : "（--skip-install 仅同步模板与门禁）"}`,
+  );
   if (opts.dryRun) console.log("  模式: --dry-run（仅预览）");
   if (opts.skipInstall) console.log("  模式: --skip-install（跳过远程拉取）");
   console.log("========================================");
@@ -832,16 +1015,15 @@ function main() {
   // 2.5 存量项目升级检查：只读检测旧版已移出默认包的技能并提示手动清理命令（绝不自动删文件）
   detectRetiredSkills(opts.target, manifest);
 
+  // 2.6 双工具并存去重：同时存在 .agents/skills/gsd-* 与 .codex/skills/gsd-* 时，自动同步 .codex/config.toml 屏蔽块
+  const dedupStatus = syncCodexSkillDedup(opts.target, opts.dryRun);
+
   // 3. 安全写入/升级 AGENTS.md 与面向人类使用者的中文实战手册 (docs/AI-WORKFLOW-GUIDE.zh-CN.md)
   const agentsTemplate = fs.readFileSync(
     path.join(PKG_ROOT, "templates", "AGENTS.md"),
     "utf8",
   );
   upsertManagedFile(opts.target, path.join(opts.target, "AGENTS.md"), agentsTemplate, opts.dryRun);
-
-  if (opts.tools.includes("claude")) {
-    ensureClaudeShim(opts.target, opts.dryRun);
-  }
 
   const guideSrc = path.join(PKG_ROOT, "templates", "docs", "AI-WORKFLOW-GUIDE.zh-CN.md");
   const guideDst = path.join(opts.target, "docs", "AI-WORKFLOW-GUIDE.zh-CN.md");
@@ -871,10 +1053,18 @@ function main() {
   console.log("  ✓ ai-dev-kit 初始化完成（所有上游门禁校验通过）！");
   console.log(`  - Open-GSD (${manifest.gsd.profile}) 工作流已按本机路径生成`);
   console.log("  - 清单内全部执行与质量技能已安装");
+  if (dedupStatus.mode === "deduped") {
+    console.log(
+      `  - 已自动在 .codex/config.toml 屏蔽 ${dedupStatus.count} 项重复的 .agents/skills/gsd-*（换机或切换 worktree 后重跑 npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install 即可刷新）`,
+    );
+  }
   console.log("  - AGENTS.md 已写入/无损升级（重跑同一行命令即可升级）");
   console.log("  - 五层质量门禁 (.ai-dev-kit/hooks + gates.json + .gitignore + CI) 已就绪");
   console.log("  - 工作流操作手册已生成: docs/AI-WORKFLOW-GUIDE.zh-CN.md");
   console.log("========================================\n");
 }
 
-main();
+main().catch((err) => {
+  console.error(`\n✗ 初始化执行失败: ${err.message}`);
+  process.exit(1);
+});

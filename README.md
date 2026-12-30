@@ -21,17 +21,22 @@ npx --yes --allow-remote=root https://github.com/GreedyWhale/ai-dev-kit/archive/
 ### 常用参数
 
 ```bash
-# 默认适配 Antigravity 与 Codex；按需扩展其他运行时：
-npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=antigravity,codex,claude,cursor
+# 直接运行（交互终端）会弹出 1 步菜单让你主动选择要激活的 AI 工具（推荐单工具激活，避免重复技能）。
+# 也可直接显式指定单个工具（推荐，例如只用 Codex 或只用 Antigravity）：
+npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex
+npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=antigravity
+
+# 确需同一仓库同时使用 Antigravity 与 Codex（自动在 .codex/config.toml 写入去重规则）：
+npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=antigravity,codex
 
 # 预览执行步骤，不修改文件：
-npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --dry-run
+npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex --dry-run
 
-# 跳过远程拉取，仅同步本地模板与质量门禁：
+# 跳过远程拉取，仅同步本地模板、门禁与 Codex 去重配置：
 npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install
 
 # 跳过生成 .github/workflows/ci.yml：
-npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --no-ci
+npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex --no-ci
 ```
 
 ---
@@ -50,7 +55,38 @@ npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --no-ci
 
 ---
 
-## 3. 仓库维护（不依赖历史对话）
+## 3. 非 Skill 命令速查表
+
+下表汇总除 Open-GSD / 第三方 Skill 自带斜杠命令之外的全部终端命令（所有命令均可直接复制执行；无 SSH Key 公开环境可将 `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit` 替换为 `npx --yes --allow-remote=root https://github.com/GreedyWhale/ai-dev-kit/archive/refs/heads/main.tar.gz`）。**Git 门禁命令平时随 `git commit` / `git push` 自动触发，仅在预检或排查故障时手动执行**：
+
+| 分类 | 什么时候用（真实触发场景） | 日常需手敲？ | 完整可执行命令 |
+| --- | --- | --- | --- |
+| **初始化与激活** | **新建项目或老项目首次接入**，不想记工具参数，希望按菜单一步选定 | 仅首次 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit` |
+| **初始化与激活** | 明确只用 Codex，进行**首次安装**或**升级到最新版** Open-GSD / 技能 / 门禁 | 首次 / 升级时 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex` |
+| **初始化与激活** | 明确只用 Antigravity，进行**首次安装**或**升级到最新版** | 首次 / 升级时 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=antigravity` |
+| **初始化与激活** | 确需在**同一仓库交替使用** Antigravity 与 Codex（自动写入 `.codex/config.toml` 去重） | 仅双工具项目 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=antigravity,codex` |
+| **初始化与激活** | 只想更新本地门禁/手册，或**移动了仓库目录、换机、切换 Git worktree、卸载完旧工具**后刷新/清理去重块（不重拉远程包） | 仅环境变动时 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install` |
+| **初始化与激活** | 在重要存量仓库正式接入前，**先预览会改哪些文件**确认无风险 | 按需 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex --dry-run` |
+| **初始化与激活** | 项目**不使用 GitHub Actions**（如用 GitLab CI 或纯本地开发），不想生成 `.github/workflows/ci.yml` | 按需 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex --no-ci` |
+| **初始化与激活** | 终端当前不在目标仓库内，想从外部路径给指定目录初始化 | 按需 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex --target=<目录路径>` |
+| **初始化与激活** | 忘记某个 CLI 参数拼写或说明 | 按需 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --help` |
+| **运行时卸载** | 装错了工具、双装后想退回单用 Codex，或从 Antigravity 切换走时（仅清 GSD，保留 Addy 技能） | 仅切换工具时 | `npx --yes @opengsd/gsd-core@latest --antigravity --local --uninstall` |
+| **运行时卸载** | 装错了工具、双装后想退回单用 Antigravity，或从 Codex 切换走时（仅清 GSD，保留 Addy 技能） | 仅切换工具时 | `npx --yes @opengsd/gsd-core@latest --codex --local --uninstall` |
+| **技能管理** | 想确认当前仓库实际装了哪些技能，或排查是否残留旧版技能 | 按需 | `npx --yes skills list` |
+| **技能管理** | 找到一个第三方技能仓库，安装前先查看里面提供哪些技能名 | 仅外挂技能前 | `npx --yes skills add <owner>/<repo> --list` |
+| **技能管理** | 某细分领域产出不满意（如 UI 风格、特定框架），按需外挂单个技能（按需改 `-a` 为 `codex` / `antigravity`） | 仅外挂技能时 | `npx --yes skills add <owner>/<repo> -p -y -a codex -s <skill-name>` |
+| **技能管理** | 外挂技能不好用想拔掉，或升级时终端提示有旧版残留技能需手动清理 | 仅卸载清理时 | `npx --yes skills remove <skill-name> -a '*' -y` |
+| **门禁与钩子** | **换了新电脑或团队新成员 `git clone` 已有仓库后**（Git 不会自动继承钩子路径，克隆后敲 1 次即可激活；本机刚初始化过则不用敲） | 每台新设备 1 次 | `git config --local core.hooksPath .ai-dev-kit/hooks` |
+| **门禁与钩子** | 改完代码准备提交前，**主动跑一遍项目配置好的测试与静态检查**（带硬超时防卡死；AI 完工前通常会自动跑，你也可随时自检） | 按需自检 | `node .ai-dev-kit/hooks/runner.mjs verify` |
+| **门禁与钩子** | 刚 `git add` 完文件、**不想真的提交但想先看会不会被门禁拦下**，或排查“刚才 `git commit` 为什么失败” | 平时自动，仅预检/排错 | `node .ai-dev-kit/hooks/runner.mjs pre-commit` |
+| **门禁与钩子** | **不想真的推到远端但想提前验证当前分支能否过关**，或排查“刚才 `git push` 为什么被拦” | 平时自动，仅预检/排错 | `node .ai-dev-kit/hooks/runner.mjs pre-push` |
+| **门禁与钩子** | **远端 GitHub Actions CI 失败了想在本机原样复现**，或提 PR 前想提前把云端完整检查（含门禁文件完整性）在本地过一遍 | 仅排查 CI / 提 PR 前 | `node .ai-dev-kit/hooks/runner.mjs ci` |
+| **工具包维护** | 维护 `ai-dev-kit` 本身时，**定期核查上游技能仓库是否改名/下架/上新**（普通业务项目用不到） | 仅维护者 | `node bin/init.mjs --check-upstream` |
+| **工具包维护** | 修改了 `ai-dev-kit` 安装器或门禁脚本后，**发版前跑全量回归测试验证没改坏**（普通业务项目用不到） | 仅维护者 | `npm test` |
+
+---
+
+## 4. 仓库维护（不依赖历史对话）
 
 1. 巡检上游仓库技能变更（改名、下架、新增）：
    ```bash
