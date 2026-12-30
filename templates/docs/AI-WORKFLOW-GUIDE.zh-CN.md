@@ -281,6 +281,7 @@ npx --yes skills remove <skill-name> -a '*' -y
 | --- | --- | --- |
 | **Codex 建议列表出现两份同名 `$gsd-*`** | 是 | 按第 0.2 节选择退回单工具（推荐卸载 Antigravity 版）或执行 `--skip-install` 生成 `.codex/config.toml` 去重块，随后**重开 Codex 会话**。 |
 | **Codex 提问选项卡片在回合结束后消失、无法点击继续** | 是 | 将 `.planning/config.json` 中 `workflow.text_mode` 设为 `true`（单次命令可加 `--text`；长期用 Codex 可在 `~/.gsd/defaults.json` 设全局默认 `text_mode: true`），改为聊天正文编号列表等待回复。 |
+| **GSD 每次开新阶段默认输出英文，希望全程中文** | 按需 | 在 `~/.gsd/defaults.json` 设 `"response_language": "Simplified Chinese"`（本机所有项目与子代理全局生效，可与 `"text_mode": true` 并排写入）；仅针对单项目覆盖时，运行 `/gsd-config --advanced` 或在 `.planning/config.json` 顶层加该键（非 GSD 日常对话则配各自客户端全局规则，如 `~/.codex/AGENTS.md`）。 |
 | **安装终端出现 `⚠` 并生成 `.agents/ai-dev-kit-repair.md`** | 是（仅异常时） | `读取 .agents/ai-dev-kit-repair.md，按四层架构规范补齐缺失技能并删除修复单。` |
 | **存量老项目已有 Husky / Lefthook / 自定义钩子，安装器提示已跳过覆盖** | 是（仅首次接入） | 按终端提示，在项目现有 `pre-commit` / `pre-push` 钩子中分别追加一行：`node .ai-dev-kit/hooks/runner.mjs pre-commit` 与 `node .ai-dev-kit/hooks/runner.mjs pre-push`。 |
 | **`git push` 或 CI 因 `verify.command` 为空被阻断** | 是 | `按 AGENTS.md 第 4 节要求，为当前技术栈配置非交互带超时测试与静态检查，并写入 .ai-dev-kit/gates.json 与 .github/workflows/ci.yml。` |
