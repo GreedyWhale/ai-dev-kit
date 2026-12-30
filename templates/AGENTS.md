@@ -4,7 +4,7 @@ This contract applies to **every** AI coding agent working in this repository.
 
 ## 1. Workflow Split, Skill Routing & Conflict Arbitration
 
-- **Large / multi-session work** -> Owned by **Open-GSD** (`gsd-new-project` -> `gsd-discuss-phase` -> `gsd-plan-phase` -> `gsd-execute-phase`, with built-in end-of-phase `gsd-code-review` and `gsd-verifier`).
+- **Large / multi-session work** -> Owned by **Open-GSD** (`gsd-new-project` / `gsd-onboard` -> `gsd-discuss-phase` -> `gsd-plan-phase` -> `gsd-execute-phase`, with built-in end-of-phase `gsd-code-review` and `gsd-verifier`).
 - **Small fixes / single-session tasks (< 2h)** -> Skip GSD; clarify ambiguities first, then execute directly.
 - **Installed `.agents/skills/*` routing (apply when relevant to the task)**:
   - Unfamiliar framework/SDK APIs -> `source-driven-development`

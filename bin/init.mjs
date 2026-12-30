@@ -1050,17 +1050,24 @@ async function main() {
   }
 
   console.log("\n========================================");
-  console.log("  ✓ ai-dev-kit 初始化完成（所有上游门禁校验通过）！");
-  console.log(`  - Open-GSD (${manifest.gsd.profile}) 工作流已按本机路径生成`);
-  console.log("  - 清单内全部执行与质量技能已安装");
+  if (opts.skipInstall) {
+    console.log("  ✓ ai-dev-kit 本地同步完成（--skip-install 模式）！");
+    console.log("  - 已跳过远程拉取 Open-GSD 与技能包");
+  } else {
+    console.log("  ✓ ai-dev-kit 初始化完成（所有上游门禁校验通过）！");
+    console.log(`  - Open-GSD (${manifest.gsd.profile}) 工作流已按本机路径生成`);
+    console.log("  - 清单内全部执行与质量技能已安装");
+  }
   if (dedupStatus.mode === "deduped") {
     console.log(
       `  - 已自动在 .codex/config.toml 屏蔽 ${dedupStatus.count} 项重复的 .agents/skills/gsd-*（换机或切换 worktree 后重跑 npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --skip-install 即可刷新）`,
     );
+  } else if (dedupStatus.mode === "cleaned") {
+    console.log("  - 已自动清理 .codex/config.toml 中不再需要的去重区块");
   }
-  console.log("  - AGENTS.md 已写入/无损升级（重跑同一行命令即可升级）");
+  console.log("  - AGENTS.md 已写入/无损升级");
   console.log("  - 五层质量门禁 (.ai-dev-kit/hooks + gates.json + .gitignore + CI) 已就绪");
-  console.log("  - 工作流操作手册已生成: docs/AI-WORKFLOW-GUIDE.zh-CN.md");
+  console.log("  - 工作流操作手册已同步: docs/AI-WORKFLOW-GUIDE.zh-CN.md");
   console.log("========================================\n");
 }
 

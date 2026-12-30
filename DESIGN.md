@@ -51,4 +51,4 @@
    node bin/init.mjs --check-upstream
    ```
 2. 依据本文件第 2 节的筛选与替换约束，更新 `kit-manifest.json`（处理改名/下架项并评估上游新增技能）。
-3. 运行 `node bin/init.mjs --dry-run` 及目标目录实测验证后提交变更。
+3. 运行 `npm test` 与 `node bin/init.mjs --tools=codex --dry-run` 验证通过后提交变更。

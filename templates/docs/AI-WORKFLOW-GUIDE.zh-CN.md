@@ -203,7 +203,7 @@ npx --yes skills remove <skill-name> -a '*' -y
 
 ### 6.5 与质量门禁及基座升级的兼容性
 - **不干扰门禁**：安装至 `.agents/skills/`（及各工具技能目录）的第三方技能属于工具目录，不会触发 `pre-commit` 反降标误报，也不会被 `pre-push`/`ci` 误判为待测源码。
-- **升级零丢失**：后续重跑 `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit` 升级基座时，安装器不会删除用户自行安装的第三方技能，也不会覆盖 `AGENTS.md` 受管区块之外的自定义路由规则。
+- **升级零丢失**：后续按第 0.2 节步骤升级基座时，安装器不会删除用户自行安装的第三方技能，也不会覆盖 `AGENTS.md` 受管区块之外的自定义路由规则。
 
 ---
 
@@ -230,7 +230,8 @@ npx --yes skills remove <skill-name> -a '*' -y
 | **运行时卸载** | 装错了工具、双装后想退回单用 Antigravity，或从 Codex 切换走时（仅清 GSD，保留 Addy 技能） | 仅切换工具时 | `npx --yes @opengsd/gsd-core@latest --codex --local --uninstall` |
 | **技能管理** | 想确认当前仓库实际装了哪些技能，或排查是否残留旧版技能 | 按需 | `npx --yes skills list` |
 | **技能管理** | 找到一个第三方技能仓库，安装前先查看里面提供哪些技能名 | 仅外挂技能前 | `npx --yes skills add <owner>/<repo> --list` |
-| **技能管理** | 某细分领域产出不满意（如 UI 风格、特定框架），按需外挂单个技能（按需改 `-a` 为 `codex` / `antigravity`） | 仅外挂技能时 | `npx --yes skills add <owner>/<repo> -p -y -a codex -s <skill-name>` |
+| **技能管理** | 某细分领域产出不满意（如 UI 风格、特定框架），为 Codex 外挂单个技能 | 仅外挂技能时 | `npx --yes skills add <owner>/<repo> -p -y -a codex -s <skill-name>` |
+| **技能管理** | 同上，为 Antigravity 外挂单个技能（双装项目传 `-a antigravity codex`） | 仅外挂技能时 | `npx --yes skills add <owner>/<repo> -p -y -a antigravity -s <skill-name>` |
 | **技能管理** | 外挂技能不好用想拔掉，或升级时终端提示有旧版残留技能需手动清理 | 仅卸载清理时 | `npx --yes skills remove <skill-name> -a '*' -y` |
 | **门禁与钩子** | **换了新电脑或团队新成员 `git clone` 已有仓库后**（Git 不会自动继承钩子路径，克隆后敲 1 次即可激活；本机刚初始化过则不用敲） | 每台新设备 1 次 | `git config --local core.hooksPath .ai-dev-kit/hooks` |
 | **门禁与钩子** | 改完代码准备提交前，**主动跑一遍项目配置好的测试与静态检查**（带硬超时防卡死；AI 完工前通常会自动跑，你也可随时自检） | 按需自检 | `node .ai-dev-kit/hooks/runner.mjs verify` |
