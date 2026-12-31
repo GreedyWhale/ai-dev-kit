@@ -21,7 +21,7 @@ npx --yes --allow-remote=root https://github.com/GreedyWhale/ai-dev-kit/archive/
 npx --yes github:GreedyWhale/ai-dev-kit
 ```
 
-安装完成后，本仓库的操作手册会自动复制到目标项目的 `docs/AI-WORKFLOW-GUIDE.zh-CN.md`。
+安装完成后，本仓库的操作手册与启动前配置指南会自动复制到目标项目的 `docs/AI-WORKFLOW-GUIDE.zh-CN.md` 和 `docs/GSD-CONFIG-GUIDE.zh-CN.md`。
 
 ---
 
@@ -31,6 +31,7 @@ npx --yes github:GreedyWhale/ai-dev-kit
 
 | 你想做什么 | 阅读入口 |
 | --- | --- |
+| **立项前配好 GSD 节奏、语言与质检开关（极简扫盲）** | [GSD 启动前配置指南（GSD-CONFIG-GUIDE.zh-CN.md）](./templates/docs/GSD-CONFIG-GUIDE.zh-CN.md) |
 | 新项目 / 老项目上手、日常主线开发流程、第三方技能插拔 | [操作手册（AI-WORKFLOW-GUIDE.zh-CN.md）](./templates/docs/AI-WORKFLOW-GUIDE.zh-CN.md) |
 | **已有旧版项目升级、单工具切换、双装去重与新设备克隆** | [操作手册 · 第 0.2 / 0.3 节](./templates/docs/AI-WORKFLOW-GUIDE.zh-CN.md#02-已有项目同步升级与工具切换) |
 | **全部非 Skill 终端命令速查表与高频故障排错** | [操作手册 · 第 7 / 8 节](./templates/docs/AI-WORKFLOW-GUIDE.zh-CN.md#7-非-skill-命令速查表与实时查询入口) |
@@ -43,7 +44,7 @@ npx --yes github:GreedyWhale/ai-dev-kit
 - **工作流与技能层**：按所选工具本地安装 Open-GSD（`standard` 档位）与精选 8 项低冲突 `addyosmani/agent-skills`；双工具并存时自动在 `.codex/config.toml` 写入受管去重块。
 - **统一规则契约**：写入或无损升级根目录 `AGENTS.md`（使用 `<!-- ai-dev-kit:start/end -->` 受管区块，保留存量项目自定义规则）。
 - **五层跨语言质量门禁**：零 `package.json` 依赖污染，包含 `< 3s` 暂存区 `pre-commit`、带硬超时与进程树终止的 `pre-push` / `verify`、单一验证契约 `.ai-dev-kit/gates.json`、`.gitignore` 基线与 `.github/workflows/ci.yml` 云端模板。
-- **项目操作手册**：自动同步至目标项目的 `docs/AI-WORKFLOW-GUIDE.zh-CN.md`。
+- **项目手册与配置指南**：自动同步至目标项目的 `docs/AI-WORKFLOW-GUIDE.zh-CN.md` 与 `docs/GSD-CONFIG-GUIDE.zh-CN.md`（可运行项目在首次建基后还会自动维护 `docs/OPERATIONS.md` 全生命周期运行与部署档案）。
 
 ---
 

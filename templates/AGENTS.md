@@ -10,7 +10,8 @@ This contract applies to **every** AI coding agent working in this repository.
   - Before asking detailed product questions in `gsd-discuss-phase` (or any discovery chat), briefly walk through the user-facing scenario with sensible defaults so the user can react and correct rather than invent from scratch.
   - When a technical/architectural choice must be presented to the user (including `checkpoint:decision`), translate each option into plain-language product or future-change impact (never raw schema/protocol jargon alone) and state one recommended default with why; during planning, avoid adding blocking checkpoints for pure implementation details already delegated to agent discretion when no product trade-off exists.
   - When finishing `gsd-new-project`, `gsd-discuss-phase`, or `gsd-plan-phase` — or when the user asks where things stand — include a 1-screen plain-language brief: (1) mini phase progress map marking current position, (2) 3–5 step non-technical walkthrough of what users will see on screen (no framework/config jargon), and (3) the user's concrete action checklist (next command, any mid-run approval gate, and final acceptance checks).
-  - When finishing `gsd-execute-phase` with user-facing output (UI/CLI/API), provide a hands-on self-verification handoff before suggesting the next phase: one copy-pasteable local dev/demo command (safe local-only defaults/seed accounts, never production secrets), a 3-step manual check list, and a reminder that `/gsd-verify-work N` is available for guided UAT before advancing.
+  - **Operations & deployment source of truth** (for any runnable app, service, or CLI; skip for pure libraries): when first standing up a runnable skeleton, create a 1-command local startup entry (safe local-only defaults/seed accounts, never production secrets) and maintain `docs/OPERATIONS.md` covering (1) local start/stop & demo accounts, (2) database/file paths, backup & reset, (3) env vars & secrets (local vs production), (4) routine maintenance commands, and (5) production deployment, upgrade & rollback steps. Update `docs/OPERATIONS.md` whenever changes affect runtime, data, config, or deployment.
+  - When finishing `gsd-execute-phase` with user-facing output, hand off via `docs/OPERATIONS.md` (the 1-line startup command + a 3-step manual check list) and remind that `/gsd-verify-work N` is available for guided UAT before advancing.
 - **Installed `.agents/skills/*` routing (apply when relevant to the task)**:
   - Unfamiliar framework/SDK APIs -> `source-driven-development`
   - Implementing & testing -> `incremental-implementation`, `test-driven-development`
@@ -32,7 +33,7 @@ This contract applies to **every** AI coding agent working in this repository.
 
 ## 3. Single Source of Truth (Anti-Doc-Sprawl)
 
-- Keep active planning and phase state under `.planning/` (managed by GSD) and long-lived project documentation under `docs/` (ADRs under `docs/decisions/`).
+- Keep active planning and phase state under `.planning/` (managed by GSD) and long-lived project documentation under `docs/` (`docs/OPERATIONS.md` for runtime/deployment, ADRs under `docs/decisions/`).
 - Do not create ad-hoc temporary reports (`*_SUMMARY.md`, `*_NOTES.md`, `*_REPORT.md`, `PLAN*.md`, `TODO*.md`) in the repository root.
 
 ## 4. Verification Contract & Quality Gates

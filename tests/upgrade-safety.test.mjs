@@ -45,8 +45,16 @@ test("fresh init, dry-run, idempotent upgrade, and custom hook / worktree preser
   const init1 = runInit(["--skip-install", "--tools=antigravity,codex", `--target=${target}`]);
   assert.equal(init1.status, 0, init1.stderr);
   assert.equal(fs.existsSync(path.join(target, "AGENTS.md")), true);
+  assert.equal(fs.existsSync(path.join(target, "docs/AI-WORKFLOW-GUIDE.zh-CN.md")), true);
+  assert.equal(fs.existsSync(path.join(target, "docs/GSD-CONFIG-GUIDE.zh-CN.md")), true);
   assert.equal(fs.existsSync(path.join(target, ".ai-dev-kit/gates.json")), true);
   assert.equal(fs.existsSync(path.join(target, ".github/workflows/ci.yml")), true);
+  const agentsTemplateLines = fs
+    .readFileSync(path.join(KIT_ROOT, "templates/AGENTS.md"), "utf8")
+    .trimEnd()
+    .split("\n").length;
+  assert.ok(agentsTemplateLines < 50, `templates/AGENTS.md must stay under 50 lines (got ${agentsTemplateLines})`);
+  assert.match(fs.readFileSync(path.join(target, "AGENTS.md"), "utf8"), /docs\/OPERATIONS\.md/);
   assert.equal(
     run("git", ["config", "--local", "--get", "core.hooksPath"], target).stdout.trim(),
     ".ai-dev-kit/hooks",
@@ -161,6 +169,8 @@ test("WRITE BOUNDARY SAFETY: refuses to write through symlinked files or symlink
   fs.writeFileSync(extAgents, "EXTERNAL AGENTS\n");
   const extGuide = path.join(extRepo, "AI-WORKFLOW-GUIDE.zh-CN.md");
   fs.writeFileSync(extGuide, "EXTERNAL GUIDE\n");
+  const extConfigGuide = path.join(extRepo, "GSD-CONFIG-GUIDE.zh-CN.md");
+  fs.writeFileSync(extConfigGuide, "EXTERNAL CONFIG GUIDE\n");
 
   // Case 1: symlinked AGENTS.md pointing outside repo -> blocked, external file untouched
   const repo1 = path.join(base, "repo1");
@@ -179,6 +189,7 @@ test("WRITE BOUNDARY SAFETY: refuses to write through symlinked files or symlink
   assert.notEqual(res2.status, 0, "must refuse writing into external symlinked docs/ dir");
   assert.match(res2.stderr, /仓库外部/);
   assert.equal(fs.readFileSync(extGuide, "utf8"), "EXTERNAL GUIDE\n");
+  assert.equal(fs.readFileSync(extConfigGuide, "utf8"), "EXTERNAL CONFIG GUIDE\n");
 
   // Case 3: symlinked .ai-dev-kit/ directory pointing outside repo -> blocked, external hooks untouched
   const repo3 = path.join(base, "repo3");

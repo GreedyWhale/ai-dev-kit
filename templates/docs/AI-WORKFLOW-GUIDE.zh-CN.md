@@ -7,8 +7,10 @@
 | 你此刻卡在哪里 | 直接看这里 |
 | --- | --- |
 | 首次接入、升级旧版、切换 Codex / Antigravity 或换新电脑 | [第 0 节 · 安装、升级与环境配置](#0-安装升级与环境配置) |
-| 讨论进不了角色、分不清 `mode` / `discuss_mode`，或不知何时该刹车 | [第 3.1 节 · 主线关键刹车点](#31-主线关键刹车点别一路点继续) & [第 3.2 节 · 模式对照](#32-核心运行模式对照mode-与-workflowdiscuss_mode) |
-| 阶段做完看不到成果，不知道怎么亲眼验收 | [第 3 节 · 第 4–5 步（单行演示 + `/gsd-verify-work`）](#3-主线任务标准流程) |
+| **立项前看不懂 GSD 配置项、想调快节奏或改中文/防卡片消失** | **[《GSD 启动前配置指南》](./GSD-CONFIG-GUIDE.zh-CN.md)** |
+| **脱离 AI 独自启动、查数据库位置、管理环境变量或正式部署** | **`docs/OPERATIONS.md`**（可运行项目在首次建基时自动建立并持续更新） |
+| 讨论进不了角色，或不知主线何时该刹车 | [第 3.1 节 · 主线关键刹车点](#31-主线关键刹车点别一路点继续) |
+| 阶段做完看不到成果，不知道怎么亲眼验收 | [第 3 节 · 第 5–6 步（本地运行 + `/gsd-verify-work`）](#3-主线任务标准流程) |
 | 页面太丑，拿不准现在要不要调 UI 或想外挂设计技能 | [第 3.1 节 · UI 打磨时机](#31-主线关键刹车点别一路点继续) & [第 6 节 · 按需插拔第三方 Skill](#6-按需插拔第三方-skill以补充-ui-设计技能为例) |
 | 临时修个小 Bug / 改局部功能（< 2 小时） | [第 4 节 · 常规小型任务流程](#4-常规小型任务流程) |
 | 找终端命令、排查提交/推送门禁拦截或增删阶段 | [第 7 节 · 命令速查表](#7-非-skill-命令速查表与实时查询入口) & [第 8 节 · 异常处理表](#8-异常与按需场景处理表) |
@@ -38,7 +40,7 @@
    - **仅当**终端输出 `⚠` 并提示生成 `.agents/ai-dev-kit-repair.md`（上游个别技能改名或拉取失败）→ 在 AI 对话中发送：
      > `读取 .agents/ai-dev-kit-repair.md，按四层架构规范补齐缺失技能并删除修复单。`
 3. **团队协作时哪些目录该提交进 Git**：
-   - **建议提交共享**：`AGENTS.md`、`.ai-dev-kit/`、`.github/workflows/ci.yml`、`docs/AI-WORKFLOW-GUIDE.zh-CN.md`、`.planning/`（如团队共享规划）。
+   - **建议提交共享**：`AGENTS.md`、`.ai-dev-kit/`、`.github/workflows/ci.yml`、`docs/AI-WORKFLOW-GUIDE.zh-CN.md`、`docs/GSD-CONFIG-GUIDE.zh-CN.md`、`docs/OPERATIONS.md`（项目运行与部署档案）、`.planning/`（如团队共享规划）。
    - **按本机各自生成（不建议跨机器直接复用）**：`.agents/` 与 `.codex/` 中的 `hooks.json`（及双装时的 `.codex/config.toml` 去重路径）写入了本机 Node 与项目目录绝对路径，新设备或新成员克隆后按 0.3 节在本地生成即可。
 
 ### 0.2 已有项目同步升级与工具切换
@@ -91,20 +93,21 @@ npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex
 ## 3. 主线任务标准流程
 
 ```text
-[项目接入，仅 1 次]                                 [每个 Phase 按顺序循环]
-新项目: /gsd-new-project  ─┐
-                           ├──▶  /gsd-discuss-phase N  ──▶  /gsd-plan-phase N  ──▶  /gsd-execute-phase N  ──▶  [推荐] /gsd-verify-work N
-老项目: /gsd-onboard      ─┘                                                                 │                          │
-                                                                       自动按需介入 8 项技能 + 尾段自动评审/校验     你亲眼上手验收（不满意自动记缺口返工）
+[项目启动前，本机仅需 1 次]         [项目接入，仅 1 次]                       [每个 Phase 按顺序循环]
+1. 配置偏好                        2. 立项 / 接入
+docs/GSD-CONFIG-GUIDE.zh-CN.md ─▶ /gsd-new-project (新项目) ─┬─▶ 3. /gsd-discuss-phase N ─▶ 4. /gsd-plan-phase N ─▶ 5. /gsd-execute-phase N ─▶ 6. [推荐] /gsd-verify-work N
+(~/.gsd/defaults.json)             /gsd-onboard    (老项目) ─┘                                                             │                           │
+                                                                                             自动质检 + 同步更新 docs/OPERATIONS.md          你亲眼上手验收（不满意自动记缺口返工）
 ```
 
-| 阶段 | 用户输入命令 | 用户动作 | 系统行为与产物 |
+| 阶段 | 用户输入 / 动作 | 用户动作 | 系统行为与产物 |
 | --- | --- | --- | --- |
-| **1. 立项 / 接入** | 新项目：`/gsd-new-project`<br>已有代码老项目：`/gsd-onboard` | 描述产品目标（老项目会先扫描现有代码库与文档），确认范围与偏好 | 在 `.planning/` 生成项目定义、代码库测绘（老项目）、配置与分阶段路线图（Phase 1..N） |
-| **2. 需求对齐** | `/gsd-discuss-phase 1` | 逐项确认该阶段的实现细节与边界 | 将编号决策持久化到阶段上下文文件 |
-| **3. 调研与规划** | `/gsd-plan-phase 1` | 审阅拆解后的任务计划 | 检索现有代码库与外部官方文档（`source-driven-development`），拆解为带依赖波次的原子计划 |
-| **4. 实施与自动校验** | `/gsd-execute-phase 1` | 等待按波次实施并获取本地自检入口 | 按波次在独立子上下文实现与验证（按需介入 8 项工程技能），尾段自动运行 `gsd-code-review` 与 `gsd-verifier`；含可见界面/CLI/接口时，交付单行本地演示启动命令与 3 步手工自检清单 |
-| **5. 人工亲眼验收（推荐，按需）** | `/gsd-verify-work 1` | 按提示亲自上手核对实际运行效果，反馈“正常”或指出问题 | 逐条引导用户验收并将结果持久化到 `UAT.md`；发现不满意项自动沉淀为缺口，可直接衔接规划修复，确认过关后再进下一阶段 |
+| **1. 启动前配置** | 阅读 [《GSD 启动前配置指南》](./GSD-CONFIG-GUIDE.zh-CN.md) | 对照极简表格选好语言、节奏、参与度与质检开关，写入 `~/.gsd/defaults.json`（每台电脑配 1 次即可，立项时自动继承、**不会被覆盖**） | 避免立项时面对一串英文选项盲选默认；单项目后续仍可随时微调 `.planning/config.json` |
+| **2. 立项 / 接入** | 新项目：`/gsd-new-project`<br>已有代码老项目：`/gsd-onboard` | 描述产品目标（老项目会先扫描现有代码库与文档），遇到偏好确认直接选 `Use as-is` 沿用第 1 步配置，确认范围与路线图 | 在 `.planning/` 生成项目定义、代码库测绘（老项目）、合并后的配置与分阶段路线图（Phase 1..N） |
+| **3. 需求对齐** | `/gsd-discuss-phase 1` | 逐项确认该阶段的实现细节与边界（开启 `assumptions` 模式时改为批改 AI 草案） | 将编号决策持久化到阶段上下文文件 |
+| **4. 调研与规划** | `/gsd-plan-phase 1` | 审阅拆解后的任务计划 | 检索现有代码库与外部官方文档（`source-driven-development`），拆解为带依赖波次的原子计划 |
+| **5. 实施与自动校验** | `/gsd-execute-phase 1` | 等待按波次实施并查收最新运行入口 | 按波次在独立子上下文实现与验证（按需介入 8 项工程技能），尾段自动运行 `gsd-code-review` 与 `gsd-verifier`；可运行项目首次建基时自动落地单行本地启动入口并持续更新 **`docs/OPERATIONS.md`**（覆盖本地启停、数据/备份位置、环境变量、运维命令与生产部署），完工时同步交付 3 步手工自检清单 |
+| **6. 人工亲眼验收（推荐，按需）** | `/gsd-verify-work 1` | 按 `docs/OPERATIONS.md` 启动项目亲手核对实际运行效果，反馈“正常”或指出问题 | 逐条引导用户验收并将结果持久化到 `UAT.md`；发现不满意项自动沉淀为缺口，可直接衔接规划修复，确认过关后再进下一阶段 |
 
 ### 3.1 主线关键刹车点（别一路点继续）
 
@@ -112,33 +115,18 @@ npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --tools=codex
 
 | 关键节点 | 什么时候必须刹车 | 推荐做法 |
 | --- | --- | --- |
-| **1. 立项确认门** | 首次 `/gsd-new-project` 生成路线图前 | 首次立项或目标尚未明确时建议先选 **`interactive`** 看清分几阶段、每阶段做什么再放行（熟手或目标明确后可按 [第 3.2 节](#32-核心运行模式对照mode-与-workflowdiscuss_mode) 切 **`yolo`** 避免确认疲劳）；手里已有大量原始文档（PRD、ADR 等）时，先放入仓库跑 **`/gsd-ingest-docs`** 让 AI 消化建库。 |
-| **2. 讨论代入点** | 跑 `/gsd-discuss-phase N` 觉得对业务不熟、开始机械回“继续” | 立刻刹车——用 `/gsd-settings`（或改 `.planning/config.json`）把 `workflow.discuss_mode` 设为 **`assumptions`**，改为 AI 先出完整假设草案 + 演一遍用户剧本，你只做 2–4 次纠偏（也可用 `/gsd-discuss-phase N --assumptions` 仅预览假设）；与 `mode` 的完整搭配见 [第 3.2 节](#32-核心运行模式对照mode-与-workflowdiscuss_mode)。 |
-| **3. 阶段完工验收点** | 看到 `Phase N is complete` 但没亲眼看到成果 | **别直接进下一阶段**：让 AI 给出单行本地演示启动命令和 3 步清单自己上手点一遍，再按需运行 **`/gsd-verify-work N`** 逐条核对并沉淀返工缺口。 |
+| **1. 启动前配置与立项门** | 首次跑 `/gsd-new-project` 生成路线图前 | 先按 [《GSD 启动前配置指南》](./GSD-CONFIG-GUIDE.zh-CN.md) 选好本机偏好，再进立项；首次立项且范围尚未明确时建议选 `interactive` 看清路线图再放行；手里已有大量原始文档（PRD、ADR 等）时，先放入仓库跑 **`/gsd-ingest-docs`** 让 AI 消化建库。 |
+| **2. 讨论代入点** | 跑 `/gsd-discuss-phase N` 觉得对业务不熟、开始机械回“继续” | 立刻刹车——按 [配置指南](./GSD-CONFIG-GUIDE.zh-CN.md) 将 `workflow.discuss_mode` 设为 **`assumptions`**，改为 AI 先出完整假设草案 + 演一遍用户剧本，你只做 2–4 次纠偏（也可直接回复：“先按行业通用方案给 1 个默认版，演一遍用户操作画面，我只改不满意的地方”）。 |
+| **3. 阶段完工验收与掌控核对** | 看到 `Phase N is complete` 但没亲眼看到成果，或不清楚如何脱离 AI 运行/部署 | **别直接进下一阶段**：核对 **`docs/OPERATIONS.md`** 已同步更新（一键本地启动、数据库与文件位置、环境变量、生产部署清单齐备），按其中的一行命令自己上手点一遍，再按需运行 **`/gsd-verify-work N`** 逐条核对并沉淀返工缺口。 |
 | **4. UI 打磨时机** | 验收时觉得页面很丑、想马上调样式 | **无设计稿时**：默认 `standard` 档位隐藏了前端视觉设计阶段，MVP 早期出素颜页面属正常现象，**不建议在 Phase 1 逐像素精修 CSS**（后续阶段加导航/表单会推翻重调）；建议等核心功能页面齐了，按 [第 6 节](#6-按需插拔第三方-skill以补充-ui-设计技能为例) 外挂 UI 技能并用 `/gsd-phase --insert N` 集中打磨一次（偏前端项目也可用 `/gsd-surface` 开启 `ui` 技能簇）。**一开始已有设计稿时则相反**：将轻量规范/原型/切图（单文件 < 5MB）放入 `docs/design/` 并在 `/gsd-discuss-phase 1` 明确引用，从 Phase 1 就直接落齐样式基座与公共组件，不必后期集中返工，也无需再装创意类 UI 技能。 |
 
 - **不必通读上千行 `*-PLAN.md`**：`.planning/` 中的 `*-PLAN.md` 是面向执行 AI 的技术施工单。根目录 `AGENTS.md` 已约定 AI 在立项、讨论与规划收尾时自动输出**一屏人话三段式导览**（全景进度图 + 3–5 步无技术黑话的用户画面剧本 + 你的行动清单）。如偶发未输出或隔天回来忘记进度，直接发一句即可：
   > `用一屏人话导览告诉我：现在到哪一步、这一阶段用户屏幕上会多出什么功能、接下来需要我做哪几件事。`
 
-### 3.2 核心运行模式对照：`mode` 与 `workflow.discuss_mode`
-
-`.planning/config.json` 中这两个名称相似的开关管的是**完全不同的维度**，可随时通过 `/gsd-settings` 或直接编辑配置动态切换，不必整个项目锁死同一套：
-
-| 配置键 | 管什么维度 | 选项 A（默认） | 选项 B | 常见误区与真实风险 |
-| --- | --- | --- | --- | --- |
-| **`mode`** | **全流程审批松紧度**<br>（立项 → 规划 → 执行 → 切阶段时停下来等你点确认的频率） | **`interactive`**<br>路线图、计划启动、阶段切换与里程碑收尾均停下等待确认 | **`yolo`**<br>自动放行常规程序性确认，**仍保留**安全护栏、关键阻塞点、尾段代码评审/校验与 Git/CI 门禁 | **把 `interactive` 当唯一最优解很危险**：目标明确或熟手迭代时，过多低价值弹窗会诱发**确认疲劳**（机械点“继续”导致连关键业务分叉也一起放过）；**误用 `yolo`**：首次立项且范围模糊时，容易没看清路线图就直接锁死。注意 `mode: "yolo"` 只自动放行单条命令内部的常规确认，步骤之间仍会停下等你发下一条命令；若开启 `workflow.auto_advance: true`，不仅会把 `discuss → plan → execute` 自动连跑到底，还会一并跳过大部分中途人工确认环节（只留最高级别的强制拦截）。 |
-| **`workflow.discuss_mode`** | **仅限讨论阶段谁先出题**<br>（只影响 `/gsd-discuss-phase N`） | **`discuss`**<br>AI 列灰区后逐项发问，由你主导定义规则 | **`assumptions`**<br>AI 先读代码库与文档交出完整假设草案，你只做纠偏 | **`discuss` 坑点**：对领域不熟或面对海量文档时容易答不上来、进不了角色；**`assumptions` 坑点**：若 AI 大方向理解歪了、你又只扫一眼就同意草案，错误假设会一路带进施工。 |
-
-| 你的当前场景 | 推荐组合 | 适用原因（可按阶段随时切换） |
-| --- | --- | --- |
-| **从 0 到 1 做核心新产品**，自己想法清晰、每步要亲自拍板 | `interactive` + `discuss` | 你主导业务细节 + 关键节点强停顿，把控力最高 |
-| **接手海量文档或陌生领域**，需 AI 先帮代入但路线图要亲眼把关 | `interactive` + `assumptions` | 讨论靠草案纠偏降门槛，立项与切换仍留刹车门 |
-| **需求已理清的常规迭代 / 熟手推进 Phase 2+**（不想被琐碎确认打断） | `yolo` + `assumptions` | 讨论只改假设、施工一气呵成，把注意力集中在最后 `/gsd-verify-work` 亲眼验成品（保持 `workflow.auto_advance: false`） |
-| **细节你说了算，但定完规矩后不想被施工过程打扰** | `yolo` + `discuss` | 讨论时你把边界定死，执行期免打扰交付 |
-
-### 阶段切换与上下文重置
-- **确认 Phase N 亲自验收通过后**（先用完工交付的单行本地演示命令上手体验，或执行 `/gsd-verify-work N` 走完逐条人工验收），再**开启新对话**输入 `/gsd-discuss-phase <N+1>` 进入下一阶段。
-- 如需中断后恢复或查看当前进度，可在新对话执行 `/gsd-progress` 或 `/gsd-resume-work`（`standard` 档位已内置）。
+### 3.2 随时调整 GSD 配置与阶段切换
+- **调整节奏、语言或质检开关**：集中速查与改法统一见 **[《GSD 启动前配置指南》](./GSD-CONFIG-GUIDE.zh-CN.md)**（全局改 `~/.gsd/defaults.json`，单项目改 `.planning/config.json` 或执行 `/gsd-settings`）。
+- **脱离 AI 运行、排错或部署上线**：直接查阅当前项目维护的 **`docs/OPERATIONS.md`**（单行本地启动、数据与备份路径、环境变量清单、日常运维命令与生产部署步骤均集中在此）。
+- **阶段切换与上下文重置**：确认 Phase N 亲自验收通过后，开启新对话输入 `/gsd-discuss-phase <N+1>` 进入下一阶段；中途恢复或查看进度可执行 `/gsd-progress` 或 `/gsd-resume-work`（`standard` 档位已内置）。
 
 ---
 
@@ -269,8 +257,7 @@ npx --yes skills remove <skill-name> -a '*' -y
 | 触发条件 | 是否需用户介入 | 标准操作 / 发送给 AI 的指令 |
 | --- | --- | --- |
 | **Codex 建议列表出现两份同名 `$gsd-*`** | 是 | 按第 0.2 节选择退回单工具（推荐卸载 Antigravity 版）或执行 `--skip-install` 生成 `.codex/config.toml` 去重块，随后**重开 Codex 会话**。 |
-| **Codex 提问选项卡片在回合结束后消失、无法点击继续** | 是 | 将 `.planning/config.json` 中 `workflow.text_mode` 设为 `true`（单次命令可加 `--text`；长期用 Codex 可在 `~/.gsd/defaults.json` 设全局默认 `text_mode: true`），改为聊天正文编号列表等待回复。 |
-| **GSD 每次开新阶段默认输出英文，希望全程中文** | 按需 | 在 `~/.gsd/defaults.json` 设 `"response_language": "Simplified Chinese"`（本机所有项目与子代理全局生效，可与 `"text_mode": true` 并排写入）；仅针对单项目覆盖时，运行 `/gsd-config --advanced` 或在 `.planning/config.json` 顶层加该键（非 GSD 日常对话则配各自客户端全局规则，如 `~/.codex/AGENTS.md`）。 |
+| **Codex 选项卡片消失，或 GSD 新开阶段默认输出英文** | 按需 | 按 **[《GSD 启动前配置指南》](./GSD-CONFIG-GUIDE.zh-CN.md)** 在 `~/.gsd/defaults.json` 配置 `workflow.text_mode: true` 与 `response_language: "zh-CN"`（非 GSD 日常对话则配各自客户端全局规则，如 `~/.codex/AGENTS.md`）。 |
 | **安装终端出现 `⚠` 并生成 `.agents/ai-dev-kit-repair.md`** | 是（仅异常时） | `读取 .agents/ai-dev-kit-repair.md，按四层架构规范补齐缺失技能并删除修复单。` |
 | **存量老项目已有 Husky / Lefthook / 自定义钩子，安装器提示已跳过覆盖** | 是（仅首次接入） | 按终端提示，在项目现有 `pre-commit` / `pre-push` 钩子中分别追加一行：`node .ai-dev-kit/hooks/runner.mjs pre-commit` 与 `node .ai-dev-kit/hooks/runner.mjs pre-push`。 |
 | **`git push` 或 CI 因 `verify.command` 为空被阻断** | 是 | `按 AGENTS.md 第 4 节要求，为当前技术栈配置非交互带超时测试与静态检查，并写入 .ai-dev-kit/gates.json 与 .github/workflows/ci.yml。` |

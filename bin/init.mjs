@@ -1018,19 +1018,27 @@ async function main() {
   // 2.6 双工具并存去重：同时存在 .agents/skills/gsd-* 与 .codex/skills/gsd-* 时，自动同步 .codex/config.toml 屏蔽块
   const dedupStatus = syncCodexSkillDedup(opts.target, opts.dryRun);
 
-  // 3. 安全写入/升级 AGENTS.md 与面向人类使用者的中文实战手册 (docs/AI-WORKFLOW-GUIDE.zh-CN.md)
+  // 3. 安全写入/升级 AGENTS.md 与面向人类使用者的中文手册 (docs/AI-WORKFLOW-GUIDE.zh-CN.md & docs/GSD-CONFIG-GUIDE.zh-CN.md)
   const agentsTemplate = fs.readFileSync(
     path.join(PKG_ROOT, "templates", "AGENTS.md"),
     "utf8",
   );
   upsertManagedFile(opts.target, path.join(opts.target, "AGENTS.md"), agentsTemplate, opts.dryRun);
 
-  const guideSrc = path.join(PKG_ROOT, "templates", "docs", "AI-WORKFLOW-GUIDE.zh-CN.md");
-  const guideDst = path.join(opts.target, "docs", "AI-WORKFLOW-GUIDE.zh-CN.md");
-  if (!opts.dryRun) {
-    safeCopyFile(opts.target, guideSrc, guideDst);
+  const syncedDocs = [
+    "AI-WORKFLOW-GUIDE.zh-CN.md",
+    "GSD-CONFIG-GUIDE.zh-CN.md",
+  ];
+  for (const docName of syncedDocs) {
+    const docSrc = path.join(PKG_ROOT, "templates", "docs", docName);
+    const docDst = path.join(opts.target, "docs", docName);
+    if (!opts.dryRun) {
+      safeCopyFile(opts.target, docSrc, docDst);
+    }
   }
-  console.log("\n✓ 已同步工作流操作手册 docs/AI-WORKFLOW-GUIDE.zh-CN.md");
+  console.log(
+    "\n✓ 已同步项目手册: docs/AI-WORKFLOW-GUIDE.zh-CN.md、docs/GSD-CONFIG-GUIDE.zh-CN.md",
+  );
 
   // 4. 部署五层跨语言零依赖质量门禁（pre-commit + pre-push + gates.json + .gitignore + CI）
   installQualityGates(opts.target, { dryRun: opts.dryRun, noCi: opts.noCi });
@@ -1067,7 +1075,8 @@ async function main() {
   }
   console.log("  - AGENTS.md 已写入/无损升级");
   console.log("  - 五层质量门禁 (.ai-dev-kit/hooks + gates.json + .gitignore + CI) 已就绪");
-  console.log("  - 工作流操作手册已同步: docs/AI-WORKFLOW-GUIDE.zh-CN.md");
+  console.log("  - 项目手册已同步: docs/AI-WORKFLOW-GUIDE.zh-CN.md、docs/GSD-CONFIG-GUIDE.zh-CN.md");
+  console.log("  - 下一步: 首次使用请先阅读 docs/GSD-CONFIG-GUIDE.zh-CN.md 完成配置，再启动立项");
   console.log("========================================\n");
 }
 
