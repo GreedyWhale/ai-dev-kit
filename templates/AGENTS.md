@@ -18,11 +18,12 @@ This contract applies to **every** AI coding agent working in this repository.
   - Inline failures / bugs -> `debugging-and-error-recovery` (defer full investigations to `/gsd-debug` when in GSD)
   - Security-sensitive paths (auth, external URLs, file deletion, deps, PII, LLM) -> `security-and-hardening`
   - Post-implementation cleanup, review & ADRs -> `code-simplification`, `code-review-and-quality`, `documentation-and-adrs`
-- **Conflict arbitration (mandatory during GSD execution)**:
+- **Conflict arbitration (mandatory; items 1–3 apply during GSD execution, 4–5 apply always)**:
   1. **Autonomy & scope**: Approved `PLAN.md`/`CONTEXT.md` decisions, GSD Deviation Rules 1–4, scope boundary (`deferred-items.md`), and the 3-attempt fix limit override any skill's `Ask First`, conflict-pause, or unlimited Stop-the-Line rules.
   2. **Git & worktree safety**: GSD commit format (`{type}({phase}-{plan}): ...`), per-agent worktree branch rules, and the strict ban on `git reset --hard` always take precedence.
   3. **TDD & read-only review**: GSD `tdd.md` owns the TDD gate/evidence sequence (`test-driven-development` governs test design quality); inside read-only `gsd-code-reviewer`, never mutate source files for mutation checks and follow the `REVIEW.md` schema.
   4. **Verification contract**: `.ai-dev-kit/gates.json` is always the single execution contract for verification commands.
+  5. **Third-party skill boundaries**: Any extra skill under `.agents/skills/` (or tool skill dirs) is advisory within the repository's existing tech stack and dependency boundary — never introduce unapproved frameworks, build toolchains, or extra dependencies, and never override GSD workflows, `AGENTS.md`, or `.ai-dev-kit/gates.json` unless explicitly approved in the current phase plan.
 
 ## 2. Behavioral Guardrails (Karpathy Baseline)
 
@@ -33,7 +34,7 @@ This contract applies to **every** AI coding agent working in this repository.
 
 ## 3. Single Source of Truth (Anti-Doc-Sprawl)
 
-- Keep active planning and phase state under `.planning/` (managed by GSD) and long-lived project documentation under `docs/` (`docs/OPERATIONS.md` for runtime/deployment, ADRs under `docs/decisions/`).
+- Keep active planning and phase state under `.planning/` (managed by GSD) and long-lived project documentation under `docs/` (`docs/OPERATIONS.md` for runtime/deployment, `docs/DESIGN.md` when UI/visual rules are distilled, ADRs under `docs/decisions/`).
 - Do not create ad-hoc temporary reports (`*_SUMMARY.md`, `*_NOTES.md`, `*_REPORT.md`, `PLAN*.md`, `TODO*.md`) in the repository root.
 
 ## 4. Verification Contract & Quality Gates

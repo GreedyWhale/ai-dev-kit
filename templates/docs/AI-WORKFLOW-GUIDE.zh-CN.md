@@ -40,7 +40,7 @@
    - **仅当**终端输出 `⚠` 并提示生成 `.agents/ai-dev-kit-repair.md`（上游个别技能改名或拉取失败）→ 在 AI 对话中发送：
      > `读取 .agents/ai-dev-kit-repair.md，按四层架构规范补齐缺失技能并删除修复单。`
 3. **团队协作时哪些目录该提交进 Git**：
-   - **建议提交共享**：`AGENTS.md`、`.ai-dev-kit/`、`.github/workflows/ci.yml`、`docs/AI-WORKFLOW-GUIDE.zh-CN.md`、`docs/GSD-CONFIG-GUIDE.zh-CN.md`、`docs/OPERATIONS.md`（项目运行与部署档案）、`.planning/`（如团队共享规划）。
+   - **建议提交共享**：`AGENTS.md`、`.ai-dev-kit/`、`.github/workflows/ci.yml`、`docs/AI-WORKFLOW-GUIDE.zh-CN.md`、`docs/GSD-CONFIG-GUIDE.zh-CN.md`、`docs/OPERATIONS.md`（运行与部署档案）、`docs/DESIGN.md`（按需沉淀的视觉与交互规范）、`.planning/`（如团队共享规划）。
    - **按本机各自生成（不建议跨机器直接复用）**：`.agents/` 与 `.codex/` 中的 `hooks.json`（及双装时的 `.codex/config.toml` 去重路径）写入了本机 Node 与项目目录绝对路径，新设备或新成员克隆后按 0.3 节在本地生成即可。
 
 ### 0.2 已有项目同步升级与工具切换
@@ -157,56 +157,47 @@ docs/GSD-CONFIG-GUIDE.zh-CN.md ─▶ /gsd-new-project (新项目) ─┬─▶ 
 
 ## 6. 按需插拔第三方 Skill（以补充 UI 设计技能为例）
 
-本体系基于开放的 `SKILL.md` 规范。当你发现某一细分领域的产出未达预期（例如默认流程生成的页面 UI 风格、布局或交互细节不满意），可以直接向当前项目接入第三方或团队自研技能，无需改动 Open-GSD、默认 8 项技能或质量门禁。
+当某一细分领域产出未达预期（如 GSD 生成的页面视觉/布局审核不通过）时，无需切换工具查资料或手写配置，直接复制下方指令让**当前项目内的 AI** 按第 6.3 节标准完成选型、安装、路由配置与收口。
 
-### 6.1 选型准入红线（避免引入冲突）
-在接入外部技能前，确认其满足以下三条边界：
-1. **只补细分领域能力，不装第二套流程**：适合接入 UI/设计系统、动效、特定前端/后端框架最佳实践、无障碍规范、数据库优化等执行类技能；**不要**再安装另一套需求规划、任务拆解或 Git 工作流技能，以免与 Open-GSD 职责冲突。
-2. **触发范围清晰**：优先选择 `description` 明确限定在具体场景（如 UI 设计、CSS/组件实现）的技能，避免通配“任意代码修改”导致干扰非 UI 任务。
-3. **无强制人工停等冲突**：避免引入在每次改动前都强制暂停等待审批、且无自主执行豁免条款的技能。
+### 6.1 直接发给当前项目 AI 的现成指令（复制填空即用）
 
-### 6.2 安装到当前项目（项目级隔离，团队共享）
-1. **（可选）先查看目标仓库提供的技能清单**：
-   ```bash
-   npx --yes skills add <owner>/<repo> --list
-   ```
-2. **只安装所需的单个技能到当前项目**（`-p` 表示项目级本地安装，按本项目激活的工具直接复制对应一行）：
-   ```bash
-   # 当前项目激活 Codex：
-   npx --yes skills add <owner>/<repo> -p -y -a codex -s <skill-name>
+1. **不知道装什么、怎么改 `AGENTS.md` → 让 AI 选型、安装并配置一步完成**（替换【】内目标领域）：
+   > `我对当前项目的【UI 视觉与页面布局】不满意，请按 docs/AI-WORKFLOW-GUIDE.zh-CN.md 第 6.3 节规范帮我接入第三方 Skill：先核对本仓库技术栈，用 npx --yes skills find 搜索并列出 2–3 个匹配当前技术栈、不与 Open-GSD 冲突的候选技能（说明各自职责与差异），等我确认后再仅安装到当前项目（大仓库克隆卡死时改用官方 Release 精简 ZIP 并校验无目录套娃），装完后在 AGENTS.md 受管区块末尾按外挂期模板补好触发路由，并将技能产生的临时截图/缓存目录加入 .gitignore。`
+2. **装完后对已有页面发起返工**：
+   - **局部小修（< 2 小时、单页或少量组件）**：直接新开对话说明视觉问题与验收标准，按常规小型任务执行。
+   - **多页面整体重做**：用 `/gsd-phase --insert <刚完成的阶段号>` 插入独立 UI 打磨阶段（如 `Phase 2.1`，或 `/gsd-phase` 追加到末尾），再按主线执行 `/gsd-discuss-phase 2.1` → `/gsd-plan-phase 2.1` → `/gsd-execute-phase 2.1` → `/gsd-verify-work 2.1`。
+3. **验收完成后沉淀 `docs/DESIGN.md` 与按需卸载收口**：
+   > `本轮 UI 打磨已验收通过。请基于当前已落地的页面，把配色、字体层级、间距、组件状态（空/加载/报错/权限）与移动端适配沉淀为项目自有的 docs/DESIGN.md（脱离外部 Skill 原文，便于后续迭代及其他端复用）。如我确认移除外部 UI Skill，请按第 6.3 节彻底卸载（含手动解压目录与临时产出目录），并将 AGENTS.md 末尾外挂路由替换为收口模板。`
 
-   # 当前项目激活 Antigravity：
-   npx --yes skills add <owner>/<repo> -p -y -a antigravity -s <skill-name>
+### 6.2 沉淀规范后该留还是该删？
 
-   # 当前项目双工具并存：
-   npx --yes skills add <owner>/<repo> -p -y -a antigravity codex -s <skill-name>
-   ```
-   - 若为团队自研单文件技能，直接放到 `.agents/skills/<skill-name>/SKILL.md` 即可（Antigravity 与 Codex 均原生扫描 `.agents/skills/`，无需向 `.codex/skills/` 重复复制）。
+- **不要在刚写完设计规范、页面尚未全部验收时提前卸载**：静态规范文档只锁得住配色、字号、圆角等固定参数，锁不住新页面复杂排版、空/错态与窄屏折叠的临场布局判断。
+- **后续还会持续新增很多新页面**：**建议保留 1–2 个精挑的 UI Skill**（`.agents/skills/` 按需加载，平时仅占极少索引开销），与 `docs/DESIGN.md` 互补——前者保新页面布局审美，后者锁全站风格一致。
+- **页面已基本定型，或仅做阶段性集中打磨**：等整轮 UI 里程碑的全部页面、异常态与移动端验收通过后再彻底卸载，保留 `docs/DESIGN.md` 兜底后续小修；若试用效果差或与现有技术栈冲突，随时立刻卸载。
 
-### 6.3 在工作流中生效与提高触发稳定性
-- **默认自动生效（零配置）**：安装完成后，Open-GSD 与 AI 助手会自动发现新技能。后续进入 UI 相关阶段执行 `/gsd-plan-phase N`、`/gsd-execute-phase N` 或直接对话修改页面时，AI 会按技能描述自动加载。
-- **提高核心技能的触发确定性（推荐用于 UI / 视觉规范类技能）**：
-  在项目根目录 `AGENTS.md` 的 **`<!-- ai-dev-kit:end -->` 受管区块之外**（文件末尾）追加一条指向性路由：
+### 6.3 供 AI 执行的选型、安装与路由标准
+
+- **选型红线**：以实时清单为准（`npx --yes skills find <关键词>`、`npx --yes skills add <owner>/<repo> --list` 或官方 Release 目录，不盲信过时网页技能名）；按当前技术栈过滤，排除跨栈强绑定（如 React/Tailwind/Expo/Swift）与 Open-GSD 规划/Git 重叠流程及无豁免强制停等技能；每个专项仅装 **2–4 个**互补技能，禁止整库盲装。
+- **项目级安装、大仓库兜底与防污染校验**：
+  - 常规安装（`<tool>` 填 `codex`、`antigravity` 或 `antigravity codex`）：`npx --yes skills add <owner>/<repo> -p -y -a <tool> -s <skill-name>`（自研单文件技能直接放 `.agents/skills/<skill-name>/SKILL.md`）。
+  - **超大仓库克隆卡死兜底**：遇含数百 MB 演示素材的仓库卡在 `Cloning repository…` 时，改到其 GitHub Releases 下载官方精简 ZIP，解压使 `SKILL.md` 直接位于 `.agents/skills/<skill-name>/SKILL.md`。
+  - **防目录套娃核对**：运行 `find .agents/skills -maxdepth 2 -name SKILL.md | sort`，若新装技能未出现说明多套了一层目录，需上提一层。
+  - **临时目录防提交**：部分技能脚本会在根目录生成 `.taste-skill/` 等临时截图/审计目录（不在默认 `.gitignore` 与门禁白名单内），使用前写入 `.gitignore` 或提交前删净。
+- **`AGENTS.md` 末尾标准路由（写入 `<!-- ai-dev-kit:end -->` 之外）**：低频辅助技能可零配置；UI/视觉等核心技能建议加精简路由保触发稳定（防跨栈乱装依赖与防越权底线已内置于受管区块第 1 节，无需重复写）：
   ```markdown
-  ## Project-Specific Skills
-  - UI layout, visual design, styling, or component polish -> read and follow `.agents/skills/<ui-skill-name>/SKILL.md`
+  <!-- 模板 A：外挂期路由（仅 6 行，替换 <> 即可） -->
+  ## Project-Specific Skills (Active Polish)
+  - Trigger: <e.g. editing templates, CSS, or frontend UI components>
+  - Load in order:
+    1. `.agents/skills/<primary-skill>/SKILL.md` (primary visual & layout rules)
+    2. `.agents/skills/<secondary-skill>/SKILL.md` (optional: audit / motion / a11y; delete if unused)
+  - Stack boundary: Stay within <e.g. Django server-rendered HTML + vanilla CSS>; do not add new frameworks or build steps.
+
+  <!-- 模板 B：卸载外部 Skill 后的收口替换（仅 2 行，整段替换模板 A） -->
+  ## Project Visual & Interaction Baseline
+  - Any UI, template, CSS, or frontend component change -> read and follow `docs/DESIGN.md` (design tokens, layout, component states, and responsive rules).
   ```
-- **针对既有不满意 UI 发起返工**：
-  - **局部小修（< 2 小时、单页面或少量组件）**：无需开新阶段，直接在新对话中说明要调整的页面、视觉问题与验收标准，按常规小型任务执行即可。
-  - **整体视觉返工（多页面重构、引入设计系统或重做交互）**：不建议直接修改已验收的历史阶段，推荐用 `/gsd-phase` 单独插入一个干净的 UI 打磨阶段：
-    1. 在刚完成的阶段（如 Phase 2）之后插队：`执行 /gsd-phase --insert 2`（自动生成 `Phase 2.1`，无需重排后续编号）；若打算放到路线图最后，则执行 `/gsd-phase` 追加。（调整未执行阶段目标用 `/gsd-phase --edit <阶段号>`，取消用 `/gsd-phase --remove <阶段号>`。）
-    2. 开启新对话，按主线闭环执行 `/gsd-discuss-phase 2.1`（对齐风格、配色、排版与交互细节）→ `/gsd-plan-phase 2.1` → `/gsd-execute-phase 2.1`。原有测试与质量门禁会继续兜底，确保重做 UI 不破坏已有业务逻辑。
-
-### 6.4 卸载与回退（随时可拔）
-若试用后效果不理想，可随时从当前项目移除，不影响基座流程：
-```bash
-npx --yes skills remove <skill-name> -a '*' -y
-```
-如曾在 `AGENTS.md` 受管区块外追加过自定义路由，同步删除对应行即可。
-
-### 6.5 与质量门禁及基座升级的兼容性
-- **不干扰门禁**：安装至 `.agents/skills/`（及各工具技能目录）的第三方技能属于工具目录，不会触发 `pre-commit` 反降标误报，也不会被 `pre-push`/`ci` 误判为待测源码。
-- **升级零丢失**：后续按第 0.2 节步骤升级基座时，安装器不会删除用户自行安装的第三方技能，也不会覆盖 `AGENTS.md` 受管区块之外的自定义路由规则。
+- **双路径卸载与兼容性**：CLI 安装用 `npx --yes skills remove <skill-name> -a '*' -y`，手动 ZIP 安装（未入 `skills-lock.json`）用 `rm -rf .agents/skills/<skill-name>`，并同步清理临时目录与更新 `AGENTS.md` 末尾路由。`.agents/skills/` 下（含手动 ZIP 解压）的外部技能不触发门禁误报，基座升级时零丢失且保留受管区块外自定义路由。
 
 ---
 
@@ -231,11 +222,11 @@ npx --yes skills remove <skill-name> -a '*' -y
 | **初始化与激活** | 忘记某个 CLI 参数拼写或说明 | 按需 | `npx --yes --allow-git=root github:GreedyWhale/ai-dev-kit --help` |
 | **运行时卸载** | 装错了工具、双装后想退回单用 Codex，或从 Antigravity 切换走时（仅清 GSD，保留 Addy 技能） | 仅切换工具时 | `npx --yes @opengsd/gsd-core@latest --antigravity --local --uninstall` |
 | **运行时卸载** | 装错了工具、双装后想退回单用 Antigravity，或从 Codex 切换走时（仅清 GSD，保留 Addy 技能） | 仅切换工具时 | `npx --yes @opengsd/gsd-core@latest --codex --local --uninstall` |
+| **技能管理** | 按关键词实时检索第三方技能仓库与技能名（不知道装什么时用） | 仅找技能时 | `npx --yes skills find <关键词>` |
 | **技能管理** | 想确认当前仓库实际装了哪些技能，或排查是否残留旧版技能 | 按需 | `npx --yes skills list` |
 | **技能管理** | 找到一个第三方技能仓库，安装前先查看里面提供哪些技能名 | 仅外挂技能前 | `npx --yes skills add <owner>/<repo> --list` |
-| **技能管理** | 某细分领域产出不满意（如 UI 风格、特定框架），为 Codex 外挂单个技能 | 仅外挂技能时 | `npx --yes skills add <owner>/<repo> -p -y -a codex -s <skill-name>` |
-| **技能管理** | 同上，为 Antigravity 外挂单个技能（双装项目传 `-a antigravity codex`） | 仅外挂技能时 | `npx --yes skills add <owner>/<repo> -p -y -a antigravity -s <skill-name>` |
-| **技能管理** | 外挂技能不好用想拔掉，或升级时终端提示有旧版残留技能需手动清理 | 仅卸载清理时 | `npx --yes skills remove <skill-name> -a '*' -y` |
+| **技能管理** | 为当前项目外挂单个技能（`<tool>` 填 `codex`、`antigravity` 或 `antigravity codex`） | 仅外挂技能时 | `npx --yes skills add <owner>/<repo> -p -y -a <tool> -s <skill-name>` |
+| **技能管理** | 卸载外挂技能或清理旧版残留技能（手动 ZIP 解压装入的改用 `rm -rf .agents/skills/<skill-name>`） | 仅卸载清理时 | `npx --yes skills remove <skill-name> -a '*' -y` |
 | **门禁与钩子** | **换了新电脑或团队新成员 `git clone` 已有仓库后**（Git 不会自动继承钩子路径，克隆后敲 1 次即可激活；本机刚初始化过则不用敲） | 每台新设备 1 次 | `git config --local core.hooksPath .ai-dev-kit/hooks` |
 | **门禁与钩子** | 改完代码准备提交前，**主动跑一遍项目配置好的测试与静态检查**（带硬超时防卡死；AI 完工前通常会自动跑，你也可随时自检） | 按需自检 | `node .ai-dev-kit/hooks/runner.mjs verify` |
 | **门禁与钩子** | 刚 `git add` 完文件、**不想真的提交但想先看会不会被门禁拦下**，或排查“刚才 `git commit` 为什么失败” | 平时自动，仅预检/排错 | `node .ai-dev-kit/hooks/runner.mjs pre-commit` |
@@ -259,6 +250,7 @@ npx --yes skills remove <skill-name> -a '*' -y
 | **Codex 建议列表出现两份同名 `$gsd-*`** | 是 | 按第 0.2 节选择退回单工具（推荐卸载 Antigravity 版）或执行 `--skip-install` 生成 `.codex/config.toml` 去重块，随后**重开 Codex 会话**。 |
 | **Codex 选项卡片消失，或 GSD 新开阶段默认输出英文** | 按需 | 按 **[《GSD 启动前配置指南》](./GSD-CONFIG-GUIDE.zh-CN.md)** 在 `~/.gsd/defaults.json` 配置 `workflow.text_mode: true` 与 `response_language: "zh-CN"`（非 GSD 日常对话则配各自客户端全局规则，如 `~/.codex/AGENTS.md`）。 |
 | **执行 `/gsd-surface` 报 `~/.claude/gsd-core/.../surface.cjs is missing`，或需展开 `new-milestone` / `ui-phase` 等隐藏命令** | 是 | 系 Open-GSD 上游在本地安装模式下的路径转换 Bug（**不要**按报错提示执行 `npm i -g @opengsd/gsd-core`）。直接在项目根目录终端原地切换档位，完成后**重开会话**（Antigravity 把 `--codex` 换成 `--antigravity`；退回精简档把 `full` 改回 `standard`）：`npx --yes @opengsd/gsd-core@latest --codex --local --profile=full --relative-includes --no-legacy-cleanup` |
+| **第三方 Skill 仓库卡在 `Cloning repository…`，或脚本在根目录生成 `.taste-skill/` 等临时截图目录** | 是 | 超大仓库改去 GitHub Releases 下载官方精简 ZIP 解压到 `.agents/skills/<skill-name>/SKILL.md` 并用 `find .agents/skills -maxdepth 2 -name SKILL.md` 核对无套娃（卸载用 `rm -rf`）；临时截图/审计目录写入 `.gitignore` 或提交前删净（详见第 6.3 节）。 |
 | **安装终端出现 `⚠` 并生成 `.agents/ai-dev-kit-repair.md`** | 是（仅异常时） | `读取 .agents/ai-dev-kit-repair.md，按四层架构规范补齐缺失技能并删除修复单。` |
 | **存量老项目已有 Husky / Lefthook / 自定义钩子，安装器提示已跳过覆盖** | 是（仅首次接入） | 按终端提示，在项目现有 `pre-commit` / `pre-push` 钩子中分别追加一行：`node .ai-dev-kit/hooks/runner.mjs pre-commit` 与 `node .ai-dev-kit/hooks/runner.mjs pre-push`。 |
 | **`git push` 或 CI 因 `verify.command` 为空被阻断** | 是 | `按 AGENTS.md 第 4 节要求，为当前技术栈配置非交互带超时测试与静态检查，并写入 .ai-dev-kit/gates.json 与 .github/workflows/ci.yml。` |
