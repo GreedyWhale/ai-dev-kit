@@ -165,7 +165,7 @@ docs/GSD-CONFIG-GUIDE.zh-CN.md ─▶ /gsd-new-project (新项目) ─┬─▶ 
    > `我对当前项目的【UI 视觉与页面布局】不满意，请按 docs/AI-WORKFLOW-GUIDE.zh-CN.md 第 6.3 节规范帮我接入第三方 Skill：先核对本仓库技术栈，用 npx --yes skills find 搜索并列出 2–3 个匹配当前技术栈、不与 Open-GSD 冲突的候选技能（说明各自职责与差异），等我确认后再仅安装到当前项目（大仓库克隆卡死时改用官方 Release 精简 ZIP 并校验无目录套娃），装完后在 AGENTS.md 受管区块末尾按外挂期模板补好触发路由，并将技能产生的临时截图/缓存目录加入 .gitignore。`
 2. **装完后对已有页面发起返工**：
    - **局部小修（< 2 小时、单页或少量组件）**：直接新开对话说明视觉问题与验收标准，按常规小型任务执行。
-   - **多页面整体重做**：用 `/gsd-phase --insert <刚完成的阶段号>` 插入独立 UI 打磨阶段（如 `Phase 2.1`，或 `/gsd-phase` 追加到末尾），再按主线执行 `/gsd-discuss-phase 2.1` → `/gsd-plan-phase 2.1` → `/gsd-execute-phase 2.1` → `/gsd-verify-work 2.1`。
+   - **多页面整体重做**：用 `/gsd-phase --insert <刚完成的阶段号>` 插入独立 UI 打磨阶段（如 `Phase 2.1`，或 `/gsd-phase` 追加到末尾），再按主线执行 `/gsd-discuss-phase 2.1` → `/gsd-plan-phase 2.1` → `/gsd-execute-phase 2.1` → `/gsd-verify-work 2.1`。**节奏红线**：讨论阶段先用 1–2 个核心屏的轻量化独立结构草图确认大方向（严禁同骨架换色、严禁方向未定前精装全站所有页面），视觉预览与正式页面交付前须由全新上下文的独立只读子代理对照真实渲染画面把关。
 3. **验收完成后沉淀 `docs/DESIGN.md` 与按需卸载收口**：
    > `本轮 UI 打磨已验收通过。请基于当前已落地的页面，把配色、字体层级、间距、组件状态（空/加载/报错/权限）与移动端适配沉淀为项目自有的 docs/DESIGN.md（脱离外部 Skill 原文，便于后续迭代及其他端复用）。如我确认移除外部 UI Skill，请按第 6.3 节彻底卸载（含手动解压目录与临时产出目录），并将 AGENTS.md 末尾外挂路由替换为收口模板。`
 
@@ -183,12 +183,12 @@ docs/GSD-CONFIG-GUIDE.zh-CN.md ─▶ /gsd-new-project (新项目) ─┬─▶ 
   - **超大仓库克隆卡死兜底**：遇含数百 MB 演示素材的仓库卡在 `Cloning repository…` 时，改到其 GitHub Releases 下载官方精简 ZIP，解压使 `SKILL.md` 直接位于 `.agents/skills/<skill-name>/SKILL.md`。
   - **防目录套娃核对**：运行 `find .agents/skills -maxdepth 2 -name SKILL.md | sort`，若新装技能未出现说明多套了一层目录，需上提一层。
   - **临时目录防提交**：部分技能脚本会在根目录生成 `.taste-skill/` 等临时截图/审计目录（不在默认 `.gitignore` 与门禁白名单内），使用前写入 `.gitignore` 或提交前删净。
-- **`AGENTS.md` 末尾标准路由（写入 `<!-- ai-dev-kit:end -->` 之外）**：低频辅助技能可零配置；UI/视觉等核心技能建议加精简路由保触发稳定（防跨栈乱装依赖与防越权底线已内置于受管区块第 1 节，无需重复写）：
+- **`AGENTS.md` 末尾标准路由（写入 `<!-- ai-dev-kit:end -->` 之外）**：低频辅助技能可零配置；UI/视觉等核心技能建议加精简路由保触发稳定（防跨栈乱装依赖、先轻后重及独立视觉评审底线已内置于受管区块第 1 节，无需在此重复写）。若技能目录内自带配方或参考子文档（如 `RECIPES.md`、`TECHNIQUES.md`、`references/*`），须在路由中注明按需同读；如需 Open-GSD 独立子代理（如 `gsd-executor`）自动继承外挂技能，可按需在 `.planning/config.json` 的 `agent_skills` 中配置对应路径：
   ```markdown
   <!-- 模板 A：外挂期路由（仅 6 行，替换 <> 即可） -->
   ## Project-Specific Skills (Active Polish)
   - Trigger: <e.g. editing templates, CSS, or frontend UI components>
-  - Load in order:
+  - Load in order (also read sibling `references/*` or recipe docs when matching components are built/reviewed):
     1. `.agents/skills/<primary-skill>/SKILL.md` (primary visual & layout rules)
     2. `.agents/skills/<secondary-skill>/SKILL.md` (optional: audit / motion / a11y; delete if unused)
   - Stack boundary: Stay within <e.g. Django server-rendered HTML + vanilla CSS>; do not add new frameworks or build steps.
