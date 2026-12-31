@@ -118,7 +118,7 @@ docs/GSD-CONFIG-GUIDE.zh-CN.md ─▶ /gsd-new-project (新项目) ─┬─▶ 
 | **1. 启动前配置与立项门** | 首次跑 `/gsd-new-project` 生成路线图前 | 先按 [《GSD 启动前配置指南》](./GSD-CONFIG-GUIDE.zh-CN.md) 选好本机偏好，再进立项；首次立项且范围尚未明确时建议选 `interactive` 看清路线图再放行；手里已有大量原始文档（PRD、ADR 等）时，先放入仓库跑 **`/gsd-ingest-docs`** 让 AI 消化建库。 |
 | **2. 讨论代入点** | 跑 `/gsd-discuss-phase N` 觉得对业务不熟、开始机械回“继续” | 立刻刹车——按 [配置指南](./GSD-CONFIG-GUIDE.zh-CN.md) 将 `workflow.discuss_mode` 设为 **`assumptions`**，改为 AI 先出完整假设草案 + 演一遍用户剧本，你只做 2–4 次纠偏（也可直接回复：“先按行业通用方案给 1 个默认版，演一遍用户操作画面，我只改不满意的地方”）。 |
 | **3. 阶段完工验收与掌控核对** | 看到 `Phase N is complete` 但没亲眼看到成果，或不清楚如何脱离 AI 运行/部署 | **别直接进下一阶段**：核对 **`docs/OPERATIONS.md`** 已同步更新（一键本地启动、数据库与文件位置、环境变量、生产部署清单齐备），按其中的一行命令自己上手点一遍，再按需运行 **`/gsd-verify-work N`** 逐条核对并沉淀返工缺口。 |
-| **4. UI 打磨时机** | 验收时觉得页面很丑、想马上调样式 | **无设计稿时**：默认 `standard` 档位隐藏了前端视觉设计阶段，MVP 早期出素颜页面属正常现象，**不建议在 Phase 1 逐像素精修 CSS**（后续阶段加导航/表单会推翻重调）；建议等核心功能页面齐了，按 [第 6 节](#6-按需插拔第三方-skill以补充-ui-设计技能为例) 外挂 UI 技能并用 `/gsd-phase --insert N` 集中打磨一次（偏前端项目也可用 `/gsd-surface` 开启 `ui` 技能簇）。**一开始已有设计稿时则相反**：将轻量规范/原型/切图（单文件 < 5MB）放入 `docs/design/` 并在 `/gsd-discuss-phase 1` 明确引用，从 Phase 1 就直接落齐样式基座与公共组件，不必后期集中返工，也无需再装创意类 UI 技能。 |
+| **4. UI 打磨时机** | 验收时觉得页面很丑、想马上调样式 | **无设计稿时**：默认 `standard` 档位隐藏了前端视觉设计阶段，MVP 早期出素颜页面属正常现象，**不建议在 Phase 1 逐像素精修 CSS**（后续阶段加导航/表单会推翻重调）；建议等核心功能页面齐了，按 [第 6 节](#6-按需插拔第三方-skill以补充-ui-设计技能为例) 外挂 UI 技能并用 `/gsd-phase --insert N` 集中打磨一次（需开启 `ui-phase` / `new-milestone` 等扩展技能时见 [第 8 节](#8-异常与按需场景处理表)）。**一开始已有设计稿时则相反**：将轻量规范/原型/切图（单文件 < 5MB）放入 `docs/design/` 并在 `/gsd-discuss-phase 1` 明确引用，从 Phase 1 就直接落齐样式基座与公共组件，不必后期集中返工，也无需再装创意类 UI 技能。 |
 
 - **不必通读上千行 `*-PLAN.md`**：`.planning/` 中的 `*-PLAN.md` 是面向执行 AI 的技术施工单。根目录 `AGENTS.md` 已约定 AI 在立项、讨论与规划收尾时自动输出**一屏人话三段式导览**（全景进度图 + 3–5 步无技术黑话的用户画面剧本 + 你的行动清单）。如偶发未输出或隔天回来忘记进度，直接发一句即可：
   > `用一屏人话导览告诉我：现在到哪一步、这一阶段用户屏幕上会多出什么功能、接下来需要我做哪几件事。`
@@ -258,6 +258,7 @@ npx --yes skills remove <skill-name> -a '*' -y
 | --- | --- | --- |
 | **Codex 建议列表出现两份同名 `$gsd-*`** | 是 | 按第 0.2 节选择退回单工具（推荐卸载 Antigravity 版）或执行 `--skip-install` 生成 `.codex/config.toml` 去重块，随后**重开 Codex 会话**。 |
 | **Codex 选项卡片消失，或 GSD 新开阶段默认输出英文** | 按需 | 按 **[《GSD 启动前配置指南》](./GSD-CONFIG-GUIDE.zh-CN.md)** 在 `~/.gsd/defaults.json` 配置 `workflow.text_mode: true` 与 `response_language: "zh-CN"`（非 GSD 日常对话则配各自客户端全局规则，如 `~/.codex/AGENTS.md`）。 |
+| **执行 `/gsd-surface` 报 `~/.claude/gsd-core/.../surface.cjs is missing`，或需展开 `new-milestone` / `ui-phase` 等隐藏命令** | 是 | 系 Open-GSD 上游在本地安装模式下的路径转换 Bug（**不要**按报错提示执行 `npm i -g @opengsd/gsd-core`）。直接在项目根目录终端原地切换档位，完成后**重开会话**（Antigravity 把 `--codex` 换成 `--antigravity`；退回精简档把 `full` 改回 `standard`）：`npx --yes @opengsd/gsd-core@latest --codex --local --profile=full --relative-includes --no-legacy-cleanup` |
 | **安装终端出现 `⚠` 并生成 `.agents/ai-dev-kit-repair.md`** | 是（仅异常时） | `读取 .agents/ai-dev-kit-repair.md，按四层架构规范补齐缺失技能并删除修复单。` |
 | **存量老项目已有 Husky / Lefthook / 自定义钩子，安装器提示已跳过覆盖** | 是（仅首次接入） | 按终端提示，在项目现有 `pre-commit` / `pre-push` 钩子中分别追加一行：`node .ai-dev-kit/hooks/runner.mjs pre-commit` 与 `node .ai-dev-kit/hooks/runner.mjs pre-push`。 |
 | **`git push` 或 CI 因 `verify.command` 为空被阻断** | 是 | `按 AGENTS.md 第 4 节要求，为当前技术栈配置非交互带超时测试与静态检查，并写入 .ai-dev-kit/gates.json 与 .github/workflows/ci.yml。` |
