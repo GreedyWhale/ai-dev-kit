@@ -118,7 +118,7 @@ docs/GSD-CONFIG-GUIDE.zh-CN.md ─▶ /gsd-new-project (新项目) ─┬─▶ 
 | **1. 启动前配置与立项门** | 首次跑 `/gsd-new-project` 生成路线图前 | 先按 [《GSD 启动前配置指南》](./GSD-CONFIG-GUIDE.zh-CN.md) 选好本机偏好，再进立项；首次立项且范围尚未明确时建议选 `interactive` 看清路线图再放行；手里已有大量原始文档（PRD、ADR 等）时，先放入仓库跑 **`/gsd-ingest-docs`** 让 AI 消化建库。 |
 | **2. 讨论代入点** | 跑 `/gsd-discuss-phase N` 觉得对业务不熟、开始机械回“继续” | 立刻刹车——按 [配置指南](./GSD-CONFIG-GUIDE.zh-CN.md) 将 `workflow.discuss_mode` 设为 **`assumptions`**，改为 AI 先出完整假设草案 + 演一遍用户剧本，你只做 2–4 次纠偏（也可直接回复：“先按行业通用方案给 1 个默认版，演一遍用户操作画面，我只改不满意的地方”）。 |
 | **3. 阶段完工验收与掌控核对** | 看到 `Phase N is complete` 但没亲眼看到成果，或不清楚如何脱离 AI 运行/部署 | **别直接进下一阶段**：核对 **`docs/OPERATIONS.md`** 已同步更新（一键本地启动、数据库与文件位置、环境变量、生产部署清单齐备），按其中的一行命令自己上手点一遍，再按需运行 **`/gsd-verify-work N`** 逐条核对并沉淀返工缺口。 |
-| **4. UI 打磨时机** | 验收时觉得页面很丑、想马上调样式 | **无设计稿时**：`ai-dev-kit` 锁定 `standard` 档位，MVP 早期出素颜页面属正常现象，**不建议在 Phase 1 逐像素精修 CSS**（后续阶段加导航/表单会推翻重调）；等核心功能页面齐了，按 [第 6 节](#6-按需插拔第三方-skill以补充-ui-设计技能为例) 外挂 UI 技能并用 `/gsd-phase` 或 `/gsd-phase --insert N` 集中打磨（不要切 `--profile=full` 或另开重型里程碑）。**一开始已有设计稿时则相反**：将轻量规范/原型/切图（单文件 < 5MB）放入 `docs/design/` 并在 `/gsd-discuss-phase 1` 明确引用，从 Phase 1 就直接落齐样式基座与公共组件，不必后期返工，也无需再装创意类 UI 技能。 |
+| **4. UI 打磨时机** | 验收时觉得页面很丑、想马上调样式 | **无设计稿时**：默认 `standard` 档位隐藏了前端视觉设计阶段，MVP 早期出素颜页面属正常现象，**不建议在 Phase 1 逐像素精修 CSS**（后续阶段加导航/表单会推翻重调）；等核心功能页面齐了，按 [第 6 节](#6-按需插拔第三方-skill以补充-ui-设计技能为例) 外挂 UI 技能并在当前版本内用 `/gsd-phase` 或 `/gsd-phase --insert N` 新增打磨阶段即可。若因版本收口已临时切到 `--profile=full` 开了新里程碑（如 `v1.1`），**进入外挂 UI 技能的视觉设计阶段前须切回 `--profile=standard`**（见 [第 8 节](#8-异常与按需场景处理表)），避免内置 `ui-phase`/`sketch` 与外挂技能冲突。**一开始已有设计稿时则相反**：将轻量规范/原型/切图（单文件 < 5MB）放入 `docs/design/` 并在 `/gsd-discuss-phase 1` 明确引用，从 Phase 1 就直接落齐样式基座与公共组件，不必后期返工，也无需再装创意类 UI 技能。 |
 
 - **不必通读上千行 `*-PLAN.md`**：`.planning/` 中的 `*-PLAN.md` 是面向执行 AI 的技术施工单。根目录 `AGENTS.md` 已约定 AI 在立项、讨论与规划收尾时自动输出**一屏人话三段式导览**（全景进度图 + 3–5 步无技术黑话的用户画面剧本 + 你的行动清单）。如偶发未输出或隔天回来忘记进度，直接发一句即可：
   > `用一屏人话导览告诉我：现在到哪一步、这一阶段用户屏幕上会多出什么功能、接下来需要我做哪几件事。`
@@ -165,7 +165,7 @@ docs/GSD-CONFIG-GUIDE.zh-CN.md ─▶ /gsd-new-project (新项目) ─┬─▶ 
    > `我对当前项目的【UI 视觉与页面布局】不满意，请按 docs/AI-WORKFLOW-GUIDE.zh-CN.md 第 6.3 节规范帮我接入第三方 Skill：先核对本仓库技术栈，用 npx --yes skills find 搜索并列出 2–3 个匹配当前技术栈、不与 Open-GSD 冲突的候选技能（说明各自职责与差异），等我确认后再仅安装到当前项目（大仓库克隆卡死时改用官方 Release 精简 ZIP 并校验无目录套娃），装完后在 AGENTS.md 受管区块末尾按外挂期模板补好触发路由，并将技能产生的临时截图/缓存目录加入 .gitignore。`
 2. **装完后对已有页面发起返工**：
    - **局部小修（< 2 小时、单页或少量组件）**：直接新开对话说明视觉问题与验收标准，按常规小型任务执行。
-   - **多页面整体重做**：保持 `standard` 档位，用 `/gsd-phase --insert <刚完成的阶段号>` 插入（如 `Phase 2.1`）或 `/gsd-phase` 追加 UI 打磨阶段，再按主线推进。方向探索由 `AGENTS.md` 兜底（先 1–2 个核心屏轻草图确认方向，交付前经真实渲染与独立只读子代理把关）。
+   - **多页面整体重做**：先确认已切回 `standard` 档位（若此前为归档或开新里程碑切过 `full`，按第 8 节切回后再开始视觉设计）；同一版本内用 `/gsd-phase --insert <刚完成的阶段号>` 插入（如 `Phase 2.1`）或 `/gsd-phase` 追加阶段，新里程碑则沿用对应 UI 阶段，再按主线推进。方向探索由 `AGENTS.md` 兜底（先 1–2 个核心屏轻草图确认方向，交付前经真实渲染与独立只读子代理把关）。
 3. **验收完成后沉淀 `docs/DESIGN.md` 与按需卸载收口**：
    > `本轮 UI 打磨已验收通过。请基于当前已落地的页面，把配色、字体层级、间距、组件状态（空/加载/报错/权限）与移动端适配沉淀为项目自有的 docs/DESIGN.md（脱离外部 Skill 原文，便于后续迭代及其他端复用）。如我确认移除外部 UI Skill，请按第 6.3 节彻底卸载（含手动解压目录与临时产出目录），并将 AGENTS.md 末尾外挂路由替换为收口模板。`
 
@@ -249,7 +249,7 @@ docs/GSD-CONFIG-GUIDE.zh-CN.md ─▶ /gsd-new-project (新项目) ─┬─▶ 
 | --- | --- | --- |
 | **Codex 建议列表出现两份同名 `$gsd-*`** | 是 | 按第 0.2 节选择退回单工具（推荐卸载 Antigravity 版）或执行 `--skip-install` 生成 `.codex/config.toml` 去重块，随后**重开 Codex 会话**。 |
 | **Codex 选项卡片消失，或 GSD 新开阶段默认输出英文** | 按需 | 按 **[《GSD 启动前配置指南》](./GSD-CONFIG-GUIDE.zh-CN.md)** 在 `~/.gsd/defaults.json` 配置 `workflow.text_mode: true` 与 `response_language: "zh-CN"`（非 GSD 日常对话则配各自客户端全局规则，如 `~/.codex/AGENTS.md`）。 |
-| **误切到 `--profile=full`（或 `/gsd-surface` 报 `surface.cjs is missing`）** | 是 | `ai-dev-kit` 锁定 `--profile=standard`（`full` 展开的 `ui-phase`/`sketch`/`new-milestone` 与轻流程和外挂技能冲突；追加功能或 UI 打磨直接用 `/gsd-phase`）。`/gsd-surface` 报错系 Open-GSD 本地安装上游路径 Bug，**不要**执行 `npm i -g @opengsd/gsd-core`。若已误切 `full`，在项目根目录运行以下命令原地恢复 `standard` 并**重开会话**（Antigravity 把 `--codex` 换为 `--antigravity`）：`npx --yes @opengsd/gsd-core@latest --codex --local --profile=standard --relative-includes --no-legacy-cleanup` |
+| **需要跨版本归档/开新里程碑（`complete-milestone` / `new-milestone`），或执行 `/gsd-surface` 报 `surface.cjs is missing`** | 是 | 阶段（`/gsd-phase`）用于同一版本内增删改阶段；跨版本归档与重开新周期需要 `standard` 未包含的 `milestone` 命令，可按需切到 `--profile=full`。因 `/gsd-surface` 存在本地安装上游路径 Bug（**不要**执行 `npm i -g @opengsd/gsd-core`），在项目根目录用以下命令原地切档并**重开会话**（Antigravity 把 `--codex` 换为 `--antigravity`）：`npx --yes @opengsd/gsd-core@latest --codex --local --profile=full --relative-includes --no-legacy-cleanup`。**注意**：里程碑操作完成后——尤其是准备外挂第三方 UI Skill 进入视觉设计阶段前——把 `full` 改回 `standard` 再跑一次并重开会话，避免 `full` 内置的 `ui-phase`/`sketch` 等扩展命令占上下文或与外挂技能冲突。 |
 | **第三方 Skill 仓库卡在 `Cloning repository…`，或脚本在根目录生成 `.taste-skill/` 等临时截图目录** | 是 | 超大仓库改去 GitHub Releases 下载官方精简 ZIP 解压到 `.agents/skills/<skill-name>/SKILL.md` 并用 `find .agents/skills -maxdepth 2 -name SKILL.md` 核对无套娃（卸载用 `rm -rf`）；临时截图/审计目录写入 `.gitignore` 或提交前删净（详见第 6.3 节）。 |
 | **安装终端出现 `⚠` 并生成 `.agents/ai-dev-kit-repair.md`** | 是（仅异常时） | `读取 .agents/ai-dev-kit-repair.md，按四层架构规范补齐缺失技能并删除修复单。` |
 | **存量老项目已有 Husky / Lefthook / 自定义钩子，安装器提示已跳过覆盖** | 是（仅首次接入） | 按终端提示，在项目现有 `pre-commit` / `pre-push` 钩子中分别追加一行：`node .ai-dev-kit/hooks/runner.mjs pre-commit` 与 `node .ai-dev-kit/hooks/runner.mjs pre-push`。 |
